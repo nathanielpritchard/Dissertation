@@ -1,0 +1,65 @@
+\usepgfplotslibrary{fillbetween}
+\begin{tikzpicture}
+  \begin{axis}[
+    %xmode = log, 
+    ymode = log,
+    width = .46 \textwidth,
+    height = .19 \textheight,
+    every axis plot/.append style={ultra thick},
+    xlabel = {Iteration},
+    ylabel = {Norm Squared},
+    title = {Rosser ($\eta = 1$)},
+    legend style = {font = \tiny},
+  label style={font=\tiny},
+  title style={font=\tiny},
+  ylabel style = {yshift = -.25cm},
+  xlabel style = {yshift = .2cm},  
+  tick label style={font=\tiny},
+  legend style = {font = \tiny},
+  ytick pos = left,
+  xtick pos = bottom
+  ]
+    %\addplot[black] table [x = Iteration, y = max_low, col sep=comma, mark = none]{\tpath/wilkrepinside1.csv};
+    %\addplot[green!60!black, only marks, mark = square*, mark size = .3] table [x = Iteration, y = max, col sep=comma]{\tpath/wilkrepinside.csv};
+    
+    %\addplot[green!60!black, only marks, mark size = .3] table [x = Iteration, y = min, col sep=comma]{\tpath/wilkrepinside.csv};
+    %\addplot[name path=max,green!60!black, mark = none, opacity = .3] table [x = Iteration, y = maxrho, col sep=comma]{\tpath/wilkrepinside1.csv};
+    %\addplot[name path=min,green!60!black, mark = none, opacity = .3] table [x = Iteration, y = minrho, col sep=comma]{\tpath/wilkrepinside1.csv};
+    %\addplot[green!60!black, opacity = .3] fill between[of=min and max];
+    \addplot[green!60!black, only marks, mark = square*, mark size = .01, draw opacity = .3] table [x = Iteration, y = rho, col sep=comma]{\tpath/wilkrepinside1_ss.csv};
+    \addplot[red, only marks, mark = square*, mark size = .01, opacity = .3] table [x = Iteration, y = rho, col sep=comma]{\tpath/wilkrepoutside1_ss.csv};
+    \addplot[black, thick] table[x = Iteration, y = min_up, col sep=comma, mark = none, tick style = {thin}]{\tpath/wilkrepinside1_ss.csv}; 
+    %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+\end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+  \begin{axis}[
+    %xmode = log, 
+    ymode = log,
+    width = .46 \textwidth,
+    height = .19 \textheight,
+    every axis plot/.append style={ultra thick},
+    xlabel = {Iteration},
+    ylabel = {Norm Squared},
+    title = {Rosser ($\eta = 41$)},
+    legend style = {font = \tiny},
+  label style={font=\tiny},
+  title style={font=\tiny},
+  ylabel style = {yshift = -.25cm},
+  xlabel style = {yshift = .2cm},  
+  tick label style={font=\tiny},
+  ytick pos = left,
+  xtick pos = bottom]
+    %\addplot[black] table [x = Iteration, y = max_low, col sep=comma, mark = none]{\tpath/wilkrepinside1_eta.csv};
+    %\addplot[green!60!black, only marks,mark = square*,mark size = .3] table [x = it, y = max, col sep=comma]{\tpath/wilkrepinsideeta.csv};
+   
+    %\addplot[green!60!black, only marks, mark size = .3] table [x = it, y = min, col sep=comma]{\tpath/wilkrepinsideeta.csv};
+    %\addplot[name path=max,green!60!black, mark = none, opacity = .3] table [x = Iteration, y = maxrho, col sep=comma]{\tpath/wilkrepinside1_eta.csv};
+    %\addplot[name path=min,green!60!black,  mark = none, opacity = .3] table [x = Iteration, y = minrho, col sep=comma]{\tpath/wilkrepinside1_eta.csv};
+    %\addplot[green!60!black, opacity = .3] fill between[of=min and max]; 
+    \addplot[green!60!black, only marks, mark = square*, mark size = .01, draw opacity = .3] table [x = Iteration, y = rho, col sep=comma]{\tpath/wilkrepinside1_eta_ss.csv};
+    \addplot[red, only marks,mark = square*, mark size = .01, opacity = .3] table [x = Iteration, y = rho, col sep=comma]{\tpath/wilkrepoutside1_eta_ss.csv};
+    \addplot[black, thick] table[x = Iteration, y = min_up, col sep=comma, mark = none]{\tpath/wilkrepinside1_eta_ss.csv}; 
+    %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+\end{axis}
+\end{tikzpicture}

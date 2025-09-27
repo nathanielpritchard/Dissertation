@@ -1,0 +1,46 @@
+\begin{tikzpicture}
+    \begin{axis}[
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Coord Points},
+        ylabel = {Memory Usage (MB)},
+	    tick label style={font=\small},
+        label style={font=\small},
+        legend pos = {north west},
+        title = {Memory (640 TP)},
+        legend style = {font = \tiny},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny}]
+        \addplot[red,dotted] table[x = ncords, y = size_gent, col sep=comma, mark = none]{./csvs/ntime_scale640.csv}; 
+        \addplot[blue,dashed] table [x = ncords, y = size_kry, col sep=comma, mark = none]{./csvs/ntime_scale640.csv};
+        \legend{Sketch, LSQR}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[ 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Time Points},
+        ylabel = {Memory Usage (MB)},
+        tick label style={font=\small},
+        label style={font=\small},
+        legend pos = {north west},
+        title = {Memory (1280 CP)},
+        legend style = {font = \tiny},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny}]
+        \addplot[red,dotted] table[x = ntimes, y = size_gent, col sep=comma, mark = none]{./csvs/coord_scale1280.csv}; 
+        \addplot[blue,dashed] table [x = ntimes, y = size_kry, col sep=comma, mark = none]{./csvs/coord_scale1280.csv}; 
+        \legend{Sketch, LSQR }
+    \end{axis}
+\end{tikzpicture}

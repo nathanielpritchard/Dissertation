@@ -1,0 +1,84 @@
+We conduct two experiments.  Our first experiment is solving a collocation problem reformulated as a streaming problem (see \ref{ex:colloc}). We close this section with a timing comparison between \cref{algo:Adaptive-window} and periodic residual calculation methods on a 125,000 by 125,000 system.
+
+\subsection{Collocation Problem}\label{subsec:boundary}
+To demonstrate that \cref{algo:Adaptive-window} works on large-scale streaming problems, we turn to the collocation problem laid out in \ref{ex:colloc}. In this problem, we verify that the uncertainty set for $\hat{\rho}_k^\lambda$ contains $\rho_k^\lambda$ at appropriate rates and that the stopping criterion correctly controls stopping errors. To accomplish this task we perform the following experiment.
+\begin{experiment}\label{Exp:Coll}
+    Given the gap between fixed grid points $\epsilon = 1/99$, the number of sample rows $p=20$, the  moving average width $\lambda_1\in \{100,300\}$, the uncertainty set parameter $\alpha$, and the stopping criterion parameters $(\upsilon,\delta_I,\delta_{II}, \xi_I, \xi_{II}) = (400, .9, 1.1, .01,.01)$ we: 
+\begin{enumerate}
+    \item Generate an equally spaced grid on the unit cube with the gap between grid points being $\epsilon$. This equates to there being $(1+1/\epsilon)^3$ fixed points on the cube. 
+    %1 million random fixed points, with points being placed on the vertex, edge, and interior with probabilities laid out in \cref{ex:colloc}. 
+    \item Generate $(\tilde A_k,\tilde b_k)$ by generating 20 random coordinates as explained in \ref{ex:colloc}. 
+    \item Run \cref{algo:Adaptive-window} using $(\tilde A_k,\tilde b_k)$'s and save at each iteration the $x_k$, $\hat \rho_k^\lambda$, $\hat \iota_k^\lambda$, $\|r_k\|_2^2$, and the width of moving average $\lambda$.
+    \item At each $x_k$ compute $\hat \ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$ using a Monte Carlo simulation with 100 samples.
+      %Approximate $\ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$ at each iteration by generating 100 independent copies of $(\tilde A_k,\tilde b_k)$'s in the same manner as in step 2, applying them to $x_k$, and calculating $\|\tilde r_k\|_2^2$. Average all the $\|\tilde r_k\|_2^2$s together to get an approximation of $\ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$.
+    %\item We then get the approximation of $\ex[\|\tilde r_k\|_2^2]$ by averaging all 100 $\|\tilde r_k\|_2^2$s together. 
+    \item Approximate $\rho_k^\lambda$ at the $k^{\text{th}}$ iteration by taking a moving average of the $\hat \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$s with the same width as $\hat \rho_k^\lambda$ at iteration $k$. 
+\end{enumerate}
+\end{experiment}
+
+Practically, our value of $\sigma^2$ in \cref{colloc:exp} (i.e., $V/2$) is roughly 9 trillion in this experiment, which is far too conservative to be useful.\footnote{Based on different choices of $\epsilon$ it does not appear the $V/2$ ever really accurately reflects the variance.} Thus, instead of using $V/2$ for $\sigma^2$, we estimate it by computing
+\begin{small} 
+\begin{equation}
+    \text{Variance}\left(\frac{| \hat\ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}] - \|r_k\|_2^2|}{ \hat\ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]}, k = 1, \cdots, 125 \right),
+\end{equation}\end{small}
+with $\|r_k\|_2^2$ coming from step (iii) and $\hat \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$ coming from step (v) of \cref{Exp:Coll}. This estimator is more optimistic than $V/2$, yet seems to be appropriate. It should be noted that the choice of using the first 125 iterations for the variance estimation is somewhat arbitrary and many other choices of the number iterations could be made to produce approximately the same variance estimate as can be seen in \cref{tab:failure-k}.
+
+The results of this experiment can be observed in \cref{fig:big} for two different choices of $\lambda_1$ one being $\lambda_1 = 100$ and one being $\lambda_1=300$. As should be clear from \cref{fig:big} the $95\%$ uncertainty sets correctly cover $\rho_k^\lambda$ at $99.6\%$ of the iterations for $\lambda_1 = 300$ and $99.4\%$ for $\lambda_1 = 100$, which is still conservative despite us not using the larger estimate of $\sigma^2$ from \cref{colloc:exp}. This rate coverage failure also does not change much when the width is set to be some other value as seen in \cref{tab:failure}. Additionally, when the stopping criterion is satisfied there are no instances where the two types of stopping errors occur. This indicates that even at large scales \cref{algo:Adaptive-window} still performs well.
+
+\begin{figure}
+    \centering
+   \input{plots/Chapter0B/bigexp.tex}
+   \input{plots/Chapter0B/bigexp100.tex}
+  \caption{In the left plot, the black lines represent the upper and lower bounds of the uncertainty set, the green line represents $\rho_k^\lambda$, the red line represents $\hat \rho_k^\lambda$ for $\lambda = 300$ and the right plot represents the same values for $\lambda = 100$.} \label{fig:big}
+\end{figure}
+
+\begin{table}
+    \caption{Interval failure rates at different moving average window widths}
+\centering
+ \begin{tabular}{|c|c|c|c|c|c|}
+    \hline 
+    Width & 10 & 50 & 100 & 200 &300\\
+    \hline
+    Failure Rate& 0.0148& 0.0148&0.006&0.004&0.004\\
+    \hline
+ \end{tabular}  \label{tab:failure} 
+\end{table}
+
+\begin{table}
+    \caption{Interval failure rates with different $\sigma^2$ estimates and moving average window widths}
+    \centering
+    \begin{tabular}{|l|l|l|l|l|l|l|}
+      \hline
+      \multirow{2}{*}{Dataset} &
+        \multicolumn{2}{c|}{$k=5$} &
+        \multicolumn{2}{c|}{$k=125$} &
+        \multicolumn{2}{c|}{$k=474$} \\
+        \cline{2-7}
+      & $\lambda = 10$ & $\lambda = 300$ & $\lambda = 10$ & $\lambda = 300$ &$\lambda = 10$ & $\lambda = 300$ \\
+      \hline
+      $\sigma^2$ & 0.172 & 0.172 & 0.079 & 0.079 & 0.088 & 0.088 \\
+      \hline
+      Failure Rate & 0.0148 & 0.004& 0.0148 & 0.004 & 0.0148 & 0.004\\
+      \hline
+    \end{tabular}\label{tab:failure-k}
+  \end{table}
+  
+\subsection{Timing comparison with naive methods}\label{subsec:time-comparison}
+We now demonstrate the computational benefits of our method over periodic calculation of the full residual on a  125,000 by 125,000 system. We performed this experiment using a single thread of a Xeon E5-2680 v3 @ 2.50GHz with 32 GB of RAM. The results of the experiment can be found in \cref{table-solvetimes}.
+
+\begin{table}[!h]
+    \caption{Iterations achieved in four-day run on a collocation problem with a $51 \times 51 \times 51$ grid collocation points}
+   \label{table-solvetimes}
+    \centering
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Method} & \textbf{Iterations} &  \textbf{Time per iteration}\\
+        \midrule
+          \Cref{algo:Adaptive-window} & $7819$ & $44.2$ seconds\\
+          Full Residual every GBRK update & $16$ & $22,109$ seconds\\ 
+          Full Residual every 1000 GBRK updates & $4162$ & $83.03$ seconds\\
+        \bottomrule
+    \end{tabular} 
+  \end{table}
+  
+When comparing the performance of \cref{algo:Adaptive-window} to other methods of tracking, we can see substantial benefits of \cref{algo:Adaptive-window} compared to alternatives. We do this by calculating the number of iterations completed in a four day window by three methods: \cref{algo:Adaptive-window}, calculating the full residual after each GBRK update, and calculating the full residual after every 1000 GBRK updates.

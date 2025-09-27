@@ -1,0 +1,64 @@
+
+%\vp{You will need to update this. It is outdated}
+Throughout this paper we use, $\mathbb{E}[\cdot]$ to denote an expectation operation, and $\mathbb{P}(\cdot)$ to denote a probability measure.
+We let $\mathcal{F}_{k}$ denote the $\sigma$-algebra for $(\tilde A_1, \tilde b_1),\ldots,(\tilde A_k, \tilde b_k )$. Further, we use $\|\cdot\|_2$ to denote a two norm and $\|y\|_B =  \sqrt{\langle y,B y\rangle}$ to be a norm with respect to some symmetric positive definite matrix $B$. We discern between the quantities that we wish to estimate from the estimators by denoting the estimator with a $\hat{\cdot}$ above the quantity it is estimating. 
+
+%We use the following the notation in this work. \\ % \medskip 
+%
+%\begin{center}
+%\begin{longtable}{l p{9cm}} \toprule
+%	\textbf{Symbol} & \textbf{Description} \\ \midrule
+%    $\mathbb{E}[\cdot]$ & The expectation operator.\\
+%    $\mathbb{P}(\cdot)$ & The probability measure.\\
+%    $\tilde A$ & The matrix part in $\mathbb{R}^{p \times n}$ of a stream satisfying \cref{assum:consis,assum:SE}.\\
+%    $\tilde b$ & The constant vector in $\mathbb{R}^{p}$ part of a stream satisfying \cref{assum:consis,assum:SE}. \\
+%    %$S_k$ & A random matrix in $\mathbb{R}^{m \times p}$ that satisfies the Johnson-Lindenstrauss property. \\
+%    $B$ & A symmetric positive definite matrix in $\mathbb{R}^{n \times n}$. \\
+%    $\|\cdot\|_2$ & The standard Euclidean norm.\\
+%    $\|y\|_B$ & Equals $\sqrt{\langle y,B y\rangle}$ where $y \in \mathbb{R}^n$. \\
+%    %$\|W\|_B$ & Equals $\max_{\|y\|_B = 1}\sqrt{\langle Wy,BWy\rangle}$ where $W \in \mathbb{R}^{n\times n}$. \\
+%    $x_k$ & The iterate at iteration $k$.\\
+%    $x^*$ & A solution such that $\pr(\tilde A x^* = \tilde b_k) = 1$.\\
+%    $\mathbf{SE}(\sigma,\omega)$& A sub-Exponential distribution with variance bounded by $\sigma^2$ and second parameter $\omega$.\\
+%    $\mathcal{S}$ & A set of random transformations of a known matrix $A$.\\
+%    $S$ & A random sketching matrix.\\
+%    $\Delta$ & The Laplacian operator.\\
+%    $\phi(t, \chi)$ & The quadric radial basis function with argument, $t$, and fixed point, $\chi$.\\
+%    %$D$ & 
+%    %$e_k$ & The error at iteration $k$, i.e., $e_k = x_k - x^*$.\\
+%    %$r_k$ & The residual at iteration $k$, i.e. $r_k = Ax_k - b$.\\ 
+%    $\tilde{r}_k$ & The sketched residual $\tilde{r}_k = \tilde A_{k+1} x_k - \tilde b_{k+1}$.\\
+%    %$r_k^{\max}$ & The $r_k$ with largest 2-norm in the set $\{r_{k-\gamma +1}, \dots r_k\}$\\ 
+%    %$y_k$ & The difference between the sketched residual norm and the true residual norm, i.e., $y_k = \|S_{k+1}'r_{k}\|_2^2 - \|r_k\|_2^2$.\\
+%    %$s_{i}(\cdot)$ & The i-th largest eigenvalue of a given matrix by magnitude.\\
+%    $\lambda$ & The width of the moving average.\\
+%    $\rho_k^\lambda$ & The moving average of width $\lambda$ of the true residuals norms squared, i.e. $\sum_{i = k - \lambda +1}^k \frac{\ex[\| \tilde r_i \|_2^2 |\mathcal{F}_{i-1}]}{\lambda}$.\\
+%    $\tilde \rho_k^\lambda$ & The moving average of width $\lambda$ of sketched residuals norms squared,i.e. $\sum_{i = k - \lambda +1}^k \frac{\| \tilde r_i \|_2^2}{\lambda}$.\\
+%    %$\iota_k^\lambda$ & The moving average of width $\lambda$ of the true residual norms to the fourth power, i.e. $\sum_{i = k - \lambda +1}^k \frac{\ex[\| \tilde r_k \|_2^4]}{\lambda}$.\\
+%    $\tilde \iota_k^\lambda$ & The moving average of width $\lambda$ of the sketched residual norms to the fourth power, i.e. $\sum_{i = k - \lambda +1}^k \frac{\| \tilde r_i \|_2^4}{\lambda}$.\\
+%    $\nu$ & User specified parameter dictating stopping threshold for $\rho_k^\lambda$.\\
+%    $\delta_I$ & User specified parameter in $(0,1)$ used for control on stopping too late.\\
+%    $\delta_{II}$ & User specified parameter greater than $1$ used for control on stopping too early.\\
+%    $\xi_{I}$ & User specified control on risk for stopping too late.\\
+%    $\xi_{II}$ & User specified control on risk for stopping early.\\
+%    $\eta$ & Constriction parameter used in interval width.\\
+%    $\alpha$ & Parameter controlling the width of the uncertainty set.\\
+%    %$SG(\sigma^2)$ &  A subgaussian distribution with variance bounded by $\sigma^2$.\\
+%    $\mathcal{H}$ & $\{x \in \mathbb{R}^n : \pr(\tilde A x = \tilde b) = 1\}$.\\
+%    $\mathcal{N}$ & $\{x \in \mathbb{R}^n : \pr(\tilde AB^{-1/2} x = 0) = 1\}$.\\
+%    $\mathcal{R}$ & $\mathcal{N}^\perp$.\\
+%    $\beta_k$ & $B^{1/2}(x_k-x^*)$.\\
+%    $\mathcal{P}_{\mathcal{N}}$ & Projection onto the set $\mathcal{N}$.\\
+%    $Q_k$ & Matrix with orthonormal columns.\\
+%    $\tau_\ell$ & Stopping time.\\ % indicating iteration when $\text{span} \{\col(Q_1),\col(Q_2),\dots, \col(Q_{\tau_\ell}) \}= \mathcal{R}$.\\
+%    $d$ & Used for moments of a distribution.\\
+%    $M_{k-\lambda}$ & $\ex[\|\tilde AB^{-1/2}\|_2^2]\|x_{k-\lambda} - x^*\|_B^2$.\\
+%    %$\gamma_\ell$ & Amount of reduction of initial error at the $\ell^{th}$ stopping time.\\
+%    %$\psi_{con}$ & Amount of variation due to convergence of algorithm.\\
+%    %$\psi_{ran}$ & Amount of variation due to the randomness of the algorithm.\\
+%
+%    $\mathcal{F}_{k}$ & The $\sigma$-algebra generated by $(\tilde A_1, \tilde b_1),\dots, (\tilde A_{k}, \tilde b_{k})$.\\
+%    % \vp{This does not correspond to your definition in Theorem 4.7} \\ 
+%    \bottomrule
+%\end{longtable}\label{notation}
+%\end{center}

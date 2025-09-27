@@ -1,0 +1,22 @@
+\begin{tikzpicture}
+    \begin{axis}[
+        ymode = log,
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Interation},
+        ylabel = {Norm Squared},
+        title = {Credible interval for Moving average of NSRMEs},
+        legend style = {font = \tiny},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny}]
+        \addplot[black] table[x = Iteration, y = up, col sep=comma, mark = none]{./csvs/big.csv}; 
+        \addplot[black] table [x = Iteration, y = low, col sep=comma, mark = none]{./csvs/big.csv};
+        \addplot[green!60!black, mark = none] table [x = Iteration, y = rho, col sep=comma]{./csvs/big.csv};
+        
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+    \end{axis}
+\end{tikzpicture}

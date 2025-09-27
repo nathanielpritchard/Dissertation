@@ -1,0 +1,107 @@
+\begin{tikzpicture}
+    \begin{groupplot}[ group style ={group size = 2 by 2}, height = 5cm, width = 6.4cm]
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        %xlabel = {Iteration},
+        ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Golub},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        legend to name = Legend
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = Achlio2, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv}; \addlegendentry{Achlio2};
+        \addplot[blue,dashed] table [x = Iteration, y = Cyclic, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv}; 
+        \addlegendentry{Cyclic};
+        \addplot[green,dashed] table [x = Iteration, y = FJLT, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv};
+        \addlegendentry{FJLT};
+        \addplot[orange,dashed] table [x = Iteration, y = gauss, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv};
+        \addlegendentry{Gauss};
+        %\addplot[violet,dashed] table [x = Iteration, y = SRHT, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv};
+        %\addlegendentry{SRHT};
+        \addplot[violet,dashed] table [x = Iteration, y = Uniform, col sep=comma, mark = none]{./csvs/Chapter02/golub50.csv};
+        \addlegendentry{Uniform};
+        \coordinate (top) at (rel axis cs:0,1);
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        %xlabel = {Iteration},
+        %ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Rosser},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = Achlio2, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = Cyclic, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = FJLT, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv};
+        \addplot[orange,dashed] table [x = Iteration, y = gauss, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv};
+     %   \addplot[violet,dashed] table [x = Iteration, y = SRHT, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = Uniform, col sep=comma, mark = none]{./csvs/Chapter02/rosser50.csv};
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Gauss},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = Achlio2, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = Cyclic, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = FJLT, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv};
+        \addplot[orange,dashed] table [x = Iteration, y = gauss, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv};
+        %\addplot[violet,dashed] table [x = Iteration, y = SRHT, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = Uniform, col sep=comma, mark = none]{./csvs/Chapter02/gauss50.csv};
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        %ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Hilbert},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = Achlio2, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = Cyclic, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = FJLT, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv};
+        \addplot[orange,dashed] table [x = Iteration, y = gauss, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv};
+        %\addplot[violet,dashed] table [x = Iteration, y = SRHT, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = Uniform, col sep=comma, mark = none]{./csvs/Chapter02/hilb50.csv};
+        \coordinate (bot) at (rel axis cs:1,0);
+    \end{groupplot}
+     \path (top)--(bot) coordinate[midway] (group center);
+    %\node[above,rotate=90] at (group center -| current bounding box.west) {throughput};
+    \node[right=1em,inner sep=0pt] at(group center -| current bounding box.east) {\pgfplotslegendfromname{Legend}};
+\end{tikzpicture}

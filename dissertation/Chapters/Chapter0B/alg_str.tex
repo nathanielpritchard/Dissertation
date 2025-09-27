@@ -1,0 +1,135 @@
+Recall, we wish to solve (an approximation to) a linear inverse problem by determining an $x^* \in \mathbb{R}^n$ from a stream, $\lbrace (\tilde A_k, \tilde b_k): k \in \mathbb{N} \rbrace \subset \mathbb{R}^{p \times n} \times \mathbb{R}^p$, satisfying 
+\cref{assum:consis,assum:independence}; we use a GBRK method to determine $x^*$ from this stream; and we need to efficiently track and stop this GBRK method. In this section, we describe our technique for accomplishing this task. To do this,  we begin by discussing GBRK methods. In \cref{subsection-subexponential}, we present some additional, natural assumptions on the class of distributions for $D$ to make tracking possible. Finally, in \cref{subsection-solver-track-stop}, we introduce our methodology and discuss its salient properties.
+
+\subsection{Generalized Block Randomized Kaczmarz (GBRK)}
+Generalized Randomized Block Kaczmarz (GBRK) methods work by iteratively projecting a solution along hyperplanes formed by the row space of independent random observation pairs \cite{Gower_2015,Haddock2022,patel2021implicit}. To be specific, given an initial point $x_0 \in \mathbb{R}^n$ and an inner product on $\mathbb{R}^n$ determined by a symmetric positive definite matrix $B \in \mathbb{R}^{n \times n}$ (usually just the identity), GBRK methods produce iterates recursively by
+\begin{equation}\label{eq:g1}
+    x_{k+1} = x_k - B^{-1}\tilde A_{k+1}^\top (\tilde A_{k+1}B^{-1}\tilde A_{k+1}^\top)^\dagger (\tilde A_{k+1}x_k - \tilde b_{k+1}).
+\end{equation}
+GBRKs are known to have geometric convergence rates \cite{Gower_2015,Rebrova,Necora,patelBlock,strohmer}. 
+
+
+\subsection{Sub-Exponential Distribution} \label{subsection-subexponential}
+
+In order to have an uncertainty set for the residual estimate, we need a model for the distribution of the residuals. To understand why, suppose $\tilde A=\tilde b \in \mathbb{R}$ and $\tilde A$ has Pareto distribution with shape parameter of $1$. Then, this pair clearly satisfies \cref{assum:consis}, and $\ex [ |\tilde A x - \tilde b | ] = \infty$ for any $x \neq 1$. In this example, the (absolute) residual at all $x \neq 1$ has arbitrary variability, and, consequently, does not offer any reliable information about the system at any point besides $1$ (even if we took an average over multiple independent copies of $(\tilde A, \tilde b)$). Therefore, to avoid such pathological behavior, we will need to assume some control over the variability of the observations.
+
+We use sub-Exponential distributions as a model for $(\tilde A_k, \tilde b_k)$, specifically we make the following assumption.
+\begin{assumption}\label{assum:SE}
+    There exist $\sigma, \omega \geq 0$ such that, $\forall x\in \mathbb{R}^{n}, k \in \mathbb{N}$,
+    \begin{eqnarray}
+    &\|\tilde{A}_k x - \tilde b_k\|_2^2 - \ex[\|\tilde{A}_k x - \tilde b_k\|_2^2] \nonumber\\
+    &~~~\sim \text{SE}\bigg(\sigma\ex[\|\tilde A_kx - \tilde b_k\|_2^2], {\omega}\ex[\|\tilde A_kx - \tilde b_k\|_2^2]\bigg).
+    \end{eqnarray}
+\end{assumption}
+
+As detailed in \ref{sec:app}, \Cref{assum:consis,assum:independence,assum:SE} hold in a wide variety of situations including under the instances where the matrices are sketched according to the Johnson-Lindenstrauss transform, in the case when random subsets of a matrix are taken (Randomized Block Kaczmarz), and for a collocation problem evaluated at random points from a hyper-cube.
+
+\subsection{Areas of Applications}\label{sec:app}
+\input{Chapters/Chapter0B/app.tex}
+
+\subsection{Streaming solver with tracking and stopping} \label{subsection-solver-track-stop}
+
+\Cref{algo:Adaptive-window} describes our method for tracking and stopping streaming solvers applied to streaming reformulations of linear inverse problems whose observations satisfy \cref{assum:consis,assum:independence,assum:SE}. We highlight key aspects of the algorithm below.
+
+\begin{small}
+\begin{algorithm}[!htbp]
+    \caption{Tracking and Stopping for Least Squares}\label{algo:Adaptive-window}
+    \begin{algorithmic}[1]
+    \REQUIRE{$B^{-1} \in \mathbb{R}^{n \times n}$ (usually identity matrix), $x_0 \in \mathbb{R}^n$.}
+    \REQUIRE{$\lbrace (\tilde A_k, \tilde b_k) \rbrace \subseteq \mathbb{R}^{p \times n} \times \mathbb{R}^p$ satisfying \cref{assum:consis,assum:independence,assum:SE}.}
+    \REQUIRE{Moving average window width $\lambda_1 \in \mathbb{N}$.}
+    \REQUIRE{$\alpha > 0, \xi_I \in (0,1) , \xi_{II} \in (0,1) , \delta_I \in (0,1)$, $\delta_{II} > 1$, $\eta \geq 1$, $\upsilon > 0$.}
+    \STATE $k \leftarrow 0$
+    \WHILE{$k == 0$ \OR $\hat \rho_{k} \geq \upsilon$ \OR 
+        \begin{eqnarray} \sqrt{\hat \iota_{k}} &\geq \min\Bigg\{\frac{\lambda\eta (1 - \delta_I)^2\upsilon^2}{2\log(1/\xi_I)\sigma^2 \sqrt{\hat \iota_{k}} (1+ \log(\lambda))},\frac{\lambda\eta\upsilon(1-\delta_I)}{2\log(1/\xi_I) \omega }, \nonumber\\ &\quad \quad \quad \quad \frac{\lambda\eta (\delta_{II}-1)^2\upsilon^2}{2\log(1/\xi_{II})\sigma^2 \sqrt{\hat \iota_{k}} (1+ \log(\lambda))},\frac{\lambda\eta\upsilon(\delta_{II} - 1)}{2 \log(1/\xi_{II})\omega } \Bigg\}\nonumber \end{eqnarray}}\label{stopping-condition}
+    \STATE \# Iteration $k+1$ \#
+    \STATE Receive $\tilde A_{k+1}$ and $\tilde b_{k+1}$
+    \STATE $\tilde r_{k+1} \leftarrow \tilde A_{k+1}x_k - \tilde b_{k+1}$
+    \IF{$\lambda = 1$}
+    		\STATE $\hat \rho_{k+1}, \hat \iota_{k+1} \leftarrow \Vert \tilde r_{k+1} \Vert_2^2, \Vert\tilde r_{k+1} \Vert_2^4$
+        \IF{$\|\tilde r_{+1}\|_2^2 > \|\tilde r_{k}\|_2^2$} 
+            \STATE $\lambda \leftarrow 2$
+        \ENDIF
+    \ELSE  
+        \STATE $\hat \rho_{k+1}  \leftarrow \sum_{i=k-\lambda +2}^{k+1} \frac{\Vert \tilde r_i \Vert_2^2}{\lambda} $ 
+        \STATE $\hat \iota_{k+1} \leftarrow \sum_{i=k-\lambda +2}^{k+1} \frac{\Vert \tilde r_i \Vert_2^4}{\lambda}$
+        \IF{$\lambda < \lambda_1$}
+            \STATE $\lambda \leftarrow \lambda + 1$
+        \ENDIF
+    \ENDIF
+
+    \STATE Update the estimated $(1-\alpha)$-interval by computing: $$\hat \rho_{k+1} \pm \Bigg\{\begin{array}{ll}
+        \sqrt{2 \log(2/\alpha)  \frac{\sigma^2 \hat \iota_{k+1} (1+\log(\lambda))}{\eta \lambda}} & \text{if }\log(2 / \alpha) \leq \frac{\lambda \sigma^2 (1 + \log(\lambda))}{2\omega^2}\\
+        \frac{2\log(2/\alpha)\omega\sqrt{\hat \iota_{k+1}}}{\sqrt{\eta} \lambda} & \text{if } \log(2 / \alpha) > \frac{\lambda \sigma^2 (1 + \log(\lambda))}{2\omega^2}. 
+    \end{array} $$
+    \label{Credible-Interval}
+    
+    %\STATE $u_{k+1} \leftarrow (\tilde A_{k+1} B^{-1} \tilde A_{k+1}^\top)^\dagger \tilde r_k$
+    \STATE $x_{k+1} \leftarrow x_k - B^{-1}\tilde A_{k+1}^{\top} (\tilde A_{k+1} B^{-1} \tilde A_{k+1}^\top)^\dagger \tilde r_{k+1}$
+
+
+    \STATE $k \leftarrow k + 1$
+    \ENDWHILE
+    \RETURN{$x_{k}$ \AND estimated $(1-\alpha)$-interval}
+    \end{algorithmic}
+\end{algorithm}
+\end{small}
+\subsubsection{Progress Tracking Point Estimate.} 
+We track the progress of the solver through the point estimate, 
+\begin{equation}
+    \hat \rho_k^\lambda  = \sum_{i = k-\lambda +1}^k \frac{\|\tilde A_{i} x_{i-1} - \tilde b_{i}\|_2^2}{\lambda}  = \sum_{i = k-\lambda +1}^k \frac{\|\tilde r_{i}\|_2^2}{\lambda}.
+\end{equation} 
+Note, $\tilde r_i$ are already computed for the GBRK update, and so our method only requires computing their norm and storing $\lambda$ such scalars. In other words, $\hat \rho_k^\lambda$ requires a marginal computational and memory footprint relative to the overall procedure.
+ 
+When $\lambda = 1$, we see that this point estimate reduces simply to the observed residual at the current iterate. Yet, we have several benefits for considering $\lambda > 1$. 
+\begin{enumerate}
+\item When $\lambda > 1$, we shrink the uncertainty set as we might expect with independent observations, but with an extra logarithmic term on $\lambda$ because of the statistical dependency between consecutive residual estimates (see \cref{sub-Gaussian:estimator}).
+\item The expected value of $\hat \rho_k^\lambda$ (relative to the observation pairs at a given update),
+\begin{eqnarray}
+    \rho_k^\lambda  &= \sum_{i = k-\lambda +1}^k \frac{\ex [\|\tilde A_{i} x_{i-1} - \tilde b_{i}\|_2^2 | \mathcal{F}_{i-1}]}{\lambda},
+\end{eqnarray}
+seems to better track the absolute error of the iterate. Indeed, \cref{fig:error:residual} plots the behavior $\rho_k^1$ and $\rho_k^{100}$ against the absolute error of the iterate for a GBRK method applied to a linear system generated from the Phillips matrix in Matrix Depot \cite{matrixdepot}, which shows that the estimator with $\lambda > 1$ corresponds better to the absolute error in comparison to the case when $\lambda = 1$.
+\item In a similar context, consider applying a GBRK method to 15 linear systems generated from matrices in Matrix Depot \cite{matrixdepot}. Set a residual threshold to $\Vert Ax_\kappa - b \Vert_2$ where $\kappa = \min\lbrace k : \Vert x_{k} - x^* \Vert_2 <1 \rbrace$. \Cref{fig:stopping:error} plots the number of times $\rho_k^1$ and $\rho_k^{100}$ fall below the residual threshold but $k < \kappa$, which is an imperfect, but informative proxy for determining if the GBRK is stopped too soon. We see that, for nearly half of the systems, $\rho_k^1$ would have stopped early, whereas $\rho_k^\lambda$ does not.
+\end{enumerate}
+
+This latter behavior motivates the need for quantifying the uncertainty of $\hat \rho_k^\lambda$ so that we can account for the probabilities of false positives and false negatives.
+
+\begin{figure}
+    \begin{subfigure}[t]{.45\textwidth}
+        \centering
+        \input{plots/Chapter0B/phillips_ma.tex}
+        \caption{Plot of the $\rho_k^\lambda$ when $\lambda = 1$ (red) and $\lambda > 1$ (blue) at different values of error for a Phillips matrix.}\label{fig:error:residual}
+    \end{subfigure}
+    \hspace{1em}
+    \begin{subfigure}[t]{.45\textwidth}
+        \centering
+        \input{plots/Chapter0B/tr_failures.tex}
+        \caption{Graph showing the number of iterates with a $\rho_k^\lambda$ less than the $\rho_{\kappa}^\lambda$  where $\kappa=\min\lbrace k : \Vert x_{k} - x^* \Vert_2 <1\rbrace$ for $\lambda = 1$ (red) and $\lambda > 1$ (blue).} \label{fig:stopping:error}
+    \end{subfigure}
+\end{figure}
+
+\subsubsection{Progress Tracking Uncertainty Set Estimate.}  \label{subsub-uq}
+In line 18, a $(1-\alpha)$ uncertainty set for $\hat \rho_{k}^\lambda$ is computed, where $\alpha \in (0,1)$ is given by the user (and reflect the user's risk tolerance). This uncertainty set is an estimate of the true uncertainty set for $\hat \rho_k^\lambda$ derived in \cref{coll:credible-interval}. The true uncertainty set satisfies either 
+\begin{equation} \label{eq:credible-interval-def-1}
+\pr\left( \rho_k^\lambda \in \hat \rho_k^\lambda \pm \sqrt{2 \log(2/\alpha)  \frac{\sigma^2 \hat \iota_{k} (1+\log(\lambda))}{\lambda}} \right) \geq 1-\alpha, 
+\end{equation}
+when $\log(2 / \alpha) \leq \frac{\lambda \sigma^2 (1 + \log(\lambda))}{2\omega^2}$; or
+\begin{equation} \label{eq:credible-interval-def-2}
+\pr\left( \rho_k^\lambda \in \hat \rho_k^\lambda \pm \frac{2\log(2/\alpha)\omega\sqrt{\hat \iota_{k}}}{ \lambda} \right) \geq 1-\alpha,
+\end{equation}
+otherwise.
+
+Compared to \cref{eq:credible-interval-def-1} and \cref{eq:credible-interval-def-2}, line 18 has an additional $\eta$ term. This term is included to adjust for conservativeness of the theoretical intervals. Choices of $\eta$ for specific distributions can be found in \ref{ex:diff_priv}.
+
+\subsubsection{Stopping Criterion} \label{subsub-stop}
+After, the completion of the uncertainty quantification stage, the solution is updated in lines 19-20 in accordance with \cref{eq:g1}. Then on line 2 the stopping criterion is checked.  Note, in a deterministic setting stopping is simple: stop when the tracking value falls below some threshold $\upsilon$. When randomness is introduced, this criterion can incur two different errors.
+The first can be viewed as stopping too late, and it occurs when the tracking parameter value, $\rho_k^\lambda \leq \delta_I \upsilon$, while $\hat \rho_k^\lambda > \upsilon$, where $\delta_I$ is a user defined parameter that permits the specification of where the gap between $\hat \rho_k^\lambda$ and $\rho_k^\lambda$ is large enough to be considered problematic. By using the condition on $\hat{\iota}^\lambda_k$ (defined on line 13), we approximately control the probability of this error at $\xi_{I}$ (see \cref{corr:stopping} and \Cref{subsec:est_stop}).
+
+The second error type can be viewed as stopping too early, and it occurs when the tracking parameter value, $\rho_k^\lambda \geq \delta_{II} \upsilon$, while $\hat \rho_k^\lambda < \upsilon$ (c.f., \cref{fig:stopping:error}), Where $\delta_{II}$ is a user defined parameter that permits the specification of where the gap between $\hat \rho_k^\lambda$ and $\rho_k^\lambda$ is great enough to be considered problematic. By choosing the right stopping criterion we can then control the probability of this error at  $\xi_{II}$.
+
+As we will show in \cref{corr:stopping}, the criterion dependent on $\hat \iota_k^\lambda$ in line 2 of the algorithm accomplishes this task.  Once this condition is satisfied, then the deviations between $\rho_k^\lambda$ and $\hat \rho_k^\lambda$ are reasonably well controlled; thus, it is safe to stop when $\hat \rho_k^\lambda < \upsilon$ (see \cref{corr:stopping} and \Cref{subsec:est_stop}). 
+
+\subsubsection{Moving Average Logistics}
+During the early phase of the algorithm, a GBRK usually experiences a rapid convergence to a region of the solution. During this phase, the GBRK's estimated residual reflects this rapid convergence and warrants a small moving average window. At later iterations, the convergence slows down and most of the variability in the residuals comes from randomness. During this phase, the moving average windows should be larger. Lines 6-10 and 14-15 reflect this behavior by starting the moving window at $\lambda = 1$, and increasing it to $\lambda$ once the phase change is detected. The difference between these phases is determined to be the iteration $k'$ where $\|\tilde r_{k'}\|_2^2 > \|\tilde r_{k'-1}\|_2^2$, as seen on line 8, which yields good empirical behavior. 
+
+

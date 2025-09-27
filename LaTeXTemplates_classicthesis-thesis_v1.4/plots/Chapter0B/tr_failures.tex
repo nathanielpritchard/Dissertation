@@ -1,0 +1,20 @@
+ \begin{tikzpicture}[baseline]
+\begin{axis}[
+    width = \textwidth,
+    height = .3\textheight,
+    ybar,
+    ylabel=Early Stops,
+    ylabel near ticks,
+    xtick={1,2,3,4,5,6,7,8,9,10,11,12,13,14,15},
+    xticklabels={frank,moler,hankel, chow,circul,parter, kms, dingdong,grcar,hadamard, pei, rohess, sampling, triw, wilkinson},
+    xticklabel style={rotate=90},
+    bar width=0.1cm,
+    xtick pos = bottom,
+    ytick pos = left
+ ]
+    \addplot[bar shift = 0cm, fill=red!60!black, color = red!60!black] coordinates{(1, 21) (2,18)(3, 10) (4, 6) (5, 4) (6, 6)(7,3) (8, 0)   (9, 0) (10, 0)  (11, 0) (12,0) (13,0) (14, 0) (15, 0)};
+    \addplot[fill=blue, color = blue, bar shift = .2cm] coordinates{ (1, 0)  (2,0) (3, 0) (4, 0) (5, 0) (6, 0) (7,0) (8, 0) (9, 0) (10, 0)  (11, 0) (12,0) (13,0) (14, 0) (15, 0)}; 
+ \legend{$\lambda =1$, $\lambda >1$}
+\end{axis}
+\end{tikzpicture}
+

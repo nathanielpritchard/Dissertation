@@ -1,0 +1,112 @@
+\begin{tikzpicture}
+    \begin{groupplot}[ group style ={group size = 2 by 2}]
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .45 \textheight,
+        width = .45 \textwidth,
+        %xlabel = {Iteration},
+        ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Golub},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},.
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        legend to name = Legend,
+        legend style={font=\tiny}
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = 2, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv}; 
+        \addlegendentry{2};
+        \addplot[blue,dashed] table [x = Iteration, y = 5, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv}; 
+        \addlegendentry{5};
+        \addplot[green,dashed] table [x = Iteration, y = 25, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv};
+        \addlegendentry{25};
+        \addplot[yellow,dashed] table [x = Iteration, y = 50, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv};
+        \addlegendentry{50};
+        \addplot[violet,dashed] table [x = Iteration, y = 100, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv};
+        \addlegendentry{100};
+        \addplot[pink,dashed] table [x = Iteration, y = 250, col sep=comma, mark = none]{./csvs/Chapter02/golubGauss.csv};
+        \addlegendentry{250};
+        \coordinate (top) at (rel axis cs:0,1);
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .45 \textheight,
+        width = .45 \textwidth,
+        %xlabel = {Iteration},
+        %ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Rosser},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        legend style={font=\tiny}
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = 2, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = 5, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = 25, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv};
+        \addplot[yellow,dashed] table [x = Iteration, y = 50, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = 100, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv};
+        \addplot[pink,dashed] table [x = Iteration, y = 250, col sep=comma, mark = none]{./csvs/Chapter02/rosserGauss.csv};
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .45 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Gauss},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        legend style={font=\tiny}
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = 2, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = 5, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = 25, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv};
+        \addplot[yellow,dashed] table [x = Iteration, y = 50, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = 100, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv};
+        \addplot[pink,dashed] table [x = Iteration, y = 250, col sep=comma, mark = none]{./csvs/Chapter02/gaussGauss.csv};
+        \nextgroupplot[every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .45 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        %ylabel = {Optimality Gap},
+        tick label style={font=\small},
+        label style={font=\small},
+        %legend pos = {north east},
+        ymode = log,
+        title = {Hilbert},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny},
+        legend style={font=\tiny}
+        ]
+        \addplot[red,dotted] table[x = Iteration, y = 2, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv};
+        \addplot[blue,dashed] table [x = Iteration, y = 5, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv}; 
+        \addplot[green,dashed] table [x = Iteration, y = 25, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv};
+        \addplot[yellow,dashed] table [x = Iteration, y = 50, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv};
+        \addplot[violet,dashed] table [x = Iteration, y = 100, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv};
+        \addplot[pink,dashed] table [x = Iteration, y = 250, col sep=comma, mark = none]{./csvs/Chapter02/hilbGauss.csv};
+        \coordinate (bot) at (rel axis cs:1,0);
+    \end{groupplot}
+     \path (top)--(bot) coordinate[midway] (group center);
+    %\node[above,rotate=90] at (group center -| current bounding box.west) {throughput};
+    \node[right=1em,inner sep=0pt] at(group center -| current bounding box.east) {\pgfplotslegendfromname{Legend}};
+\end{tikzpicture}

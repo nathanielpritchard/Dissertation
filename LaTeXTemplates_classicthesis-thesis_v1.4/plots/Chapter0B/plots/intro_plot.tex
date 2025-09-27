@@ -1,0 +1,17 @@
+
+\begin{tikzpicture}
+    \begin{axis}[ymode = log, 
+        %xmode = log, 
+        width = .7\textwidth,
+        height = .3 \textwidth,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Absolute Error},
+        ylabel = {Residual Norm},
+        legend pos = {south east},
+        title = {Residual of Normal Equations versus Absolute Error of Randomized Column Space Solver}]
+        \addplot[only marks, color = red, mark = x, mark size = 2.25] table[x = Error, y = Obs_Res, col sep=comma, mark = x]{./csvs/randsvd_intro.csv}; 
+        \addplot[only marks, color = blue, mark size = 2] table [x = Error, y = True_Res, col sep=comma, mark = none]{./csvs/randsvd_intro.csv};
+        %\addplot[green] table [x = Iteration, y = Mov_True_Res, col sep=comma, mark =none]{./csvs/randsvd_intro.csv};
+        \legend{Sketched, True}
+    \end{axis}
+\end{tikzpicture}

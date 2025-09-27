@@ -1,0 +1,39 @@
+
+%\definecolor{qqwuqq}{rgb}{0,0.39215686274509803,0}
+%\definecolor{ccqqqq}{rgb}{0.8,0,0}
+%\begin{tikzpicture}[line cap=round,line join=round,>=triangle 45,x=1cm,y=1cm,scale=.2]
+%\clip(0,0) rectangle (25,15);
+%\fill[line width=2pt,color=ccqqqq,fill=ccqqqq,fill opacity=0.85] (2.456940216360515,-0.42118975137608616) -- (15.36691273486303,-0.21059487568804336) -- (15.29671444296701,14.259661339909778) -- (2.3867419244645003,14.04906646422172) -- cycle;
+%\fill[line width=2pt,color=qqwuqq] (20.691282282199282,14.347660624328526) -- (23.785832862592844,14.398140708143917) -- (24.02183586014115,-0.0694108060050715) -- (20.927285279747583,-0.11989088982045798) -- cycle;
+%\fill[line width=2pt,color=qqwuqq,fill=qqwuqq,fill opacity=0.7] (23.785832862592844,14.398140708143917) -- (24.02183586014115,-0.0694108060050715) -- (20.927285279747583,-0.11989088982045798) -- (20.69128228219928,14.347660624328533) -- cycle;
+%\draw [line width=2pt,color=ccqqqq] (2.456940216360515,-0.42118975137608616)-- (15.36691273486303,-0.21059487568804336);
+%\draw [line width=2pt,color=ccqqqq] (15.36691273486303,-0.21059487568804336)-- (15.29671444296701,14.259661339909778);
+%\draw [line width=2pt,color=ccqqqq] (15.29671444296701,14.259661339909778)-- (2.3867419244645003,14.04906646422172);
+%\draw [line width=2pt,color=ccqqqq] (2.3867419244645003,14.04906646422172)-- (2.456940216360515,-0.42118975137608616);
+%\draw [line width=2pt,color=qqwuqq] (20.691282282199282,14.347660624328526)-- (23.785832862592844,14.398140708143917);
+%\draw [line width=2pt,color=qqwuqq] (24.02183586014115,-0.0694108060050715)-- (20.927285279747583,-0.11989088982045798);
+%\draw [line width=2pt,color=qqwuqq] (20.927285279747583,-0.11989088982045798)-- (20.691282282199282,14.347660624328526);
+%\draw [->,line width=2pt] (16.393446056658476,7.029683437107003) -- (18.986332496413866,7.04226208094297);
+%\draw (8.081236887296742,9.923764858295266) node[anchor=north west] {$A$};
+%\draw (21.2785157637475,10.415152901567367) node[anchor=north west] {$\tilde{A}$};
+%\draw (16.36463533102647,11.046937528631497) node[anchor=north west] {$S$};
+%\draw [line width=2pt,color=qqwuqq] (23.785832862592844,14.398140708143917)-- (24.02183586014115,-0.0694108060050715);
+%\draw [line width=2pt,color=qqwuqq] (23.785832862592844,14.398140708143917)-- (24.02183586014115,-0.0694108060050715);
+%\draw [line width=2pt,color=qqwuqq] (24.02183586014115,-0.0694108060050715)-- (20.927285279747583,-0.11989088982045798);
+%\draw [line width=2pt,color=qqwuqq] (20.927285279747583,-0.11989088982045798)-- (20.69128228219928,14.347660624328533);
+%\draw [line width=2pt,color=qqwuqq] (20.69128228219928,14.347660624328533)-- (23.785832862592844,14.398140708143917);
+%\end{tikzpicture}
+\centering
+\begin{tikzpicture}[scale = .6]
+\draw [fill = red!80] (0,0) rectangle (4,8);
+\draw[very thick, ->] (4.2,4) -- (6.2,4); 
+\draw[fill = green!60!black] (6.4,3) rectangle (10.4,5);
+\draw (11.4,4) node {or};
+\draw[fill = green!60!black] (12.4,0) rectangle (13.4,8);
+\draw (2,4) node {$A$};
+\draw(8.4,4) node {$\tilde A$};
+\draw (12.9,4) node {$\tilde A$};
+\draw (5.2,4.6) node {$S$};
+\draw[align = center] (8.4,-1) node {Left Sketching:\\$\tilde A = SA \in \mathbb{R}^{p\times n}$};
+\draw[align = center] (13.9,-1) node {Right Sketching:\\$\tilde A = AS \in \mathbb{R}^{m\times p}$};
+\end{tikzpicture}

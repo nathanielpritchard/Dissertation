@@ -1,0 +1,46 @@
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+\begin{tikzpicture}[baseline]
+      %\pgfplotsset{/pgfplots/layers/mylayer/.define layer set=
+    %{axis background,axis grid,main,axis ticks,axis lines,axis tick labels,%
+    %axis descriptions,axis foreground}
+    %{/pgfplots/layers/standard}.
+    %}
+    %\pgfplotsset{set layers=mylayer}%
+
+    %\pgfplotsset{/dummy/workaround/.style={/pgfplots/axis on top}}
+    \begin{axis}[
+        %ymode = log,
+        width = \textwidth,
+        height = .3\textheight,
+        every axis plot/.append style={ultra thick},
+        ymode = log,
+        xlabel = {$\|x -x^* \|_2^2$},
+        ylabel = {$\|.\|_2^2$ of residual},
+        %title = {Gradient compared to residual for Phillips matrix ($\lambda = 100$ for MA)},
+        %legend style = {font = \small},
+        %legend pos = south east,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\small},
+        ytick pos = left,
+        xtick pos = bottom]
+        \begin{pgfonlayer}{background}
+            \addplot[red!60!black, only marks, on layer = background, draw opacity = 0, fill opacity = .3] table [x = Error, y = True_Res, col sep=comma]{./csvs/Chapter05/phillips.csv};
+            %\addplot[green!60!black, only marks, on layer = background] table [x = Error, y = Obs_Res, col sep=comma]{./csvs/phillips.csv};
+            %\addplot[pink, only marks, on layer = background] table [x = Error, y = Mov_Obs_Res, col sep=comma]{./csvs/phillips.csv};
+            \addplot[blue, only marks, on layer = background, draw opacity = 0, fill opacity = .3] table [x = Error, y = Mov_True_Res, col sep=comma]{./csvs/Chapter05/phillips.csv};
+        \end{pgfonlayer}
+        %begin{pgfonlayer}{foreground}
+            %\draw[black,ultra thick, on layer = foreground] (1000,8e-7) -- (1000,1e-5);
+        %\draw[black,ultra thick, on layer = foreground] (988,1e-5) -- (1025,1e-5); 
+        %\end{pgfonlayer}
+         
+        %\legend{\tiny $\ex[\|\tilde A_k x_{k-1}-\tilde b_k\|_2^2|\mathcal{F}_{k-1}]$, \tiny Moving average of $\ex[\|\tilde A_k x_{k-1}-\tilde b_k\|_2^2|\mathcal{F}_{k-1}]$};
+        \legend{True Residual, Moving Average}
+    \end{axis}
+    \draw[white] (0,-1.9) rectangle (4.5,-.1);
+\end{tikzpicture}

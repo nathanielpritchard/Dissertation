@@ -1,0 +1,255 @@
+
+The linear inverse problem is observed through independent copies of $(\tilde A, \tilde b)$, $\lbrace (\tilde A_k, \tilde b_k): k \in \mathbb{N} \rbrace \subset \mathbb{R}^{p \times n} \times \mathbb{R}^p$, subject to \cref{assum:consis}. 
+Unfortunately, under this assumption alone, the linear problem can behave pathologically. 
+For instance, consider $(\tilde A, \tilde b) \in \mathbb{R}^{1 \times 1} \times \mathbb{R}$ satisfying \cref{assum:consis} for some $x^* \in \mathbb{R}$, where $\tilde A$ comes from a Pareto distribution with shape parameter equal to 1; then, $\ex [ |\tilde A x - \tilde b | ] = \infty$ for any $x \neq x^*$. In this example, the (absolute) residual at all $x \neq x^*$ has arbitrary variability, and, consequently, does not offer any reliable information about the system at any point besides $x^*$ (even if we took an average over multiple independent copies of $(\tilde A, \tilde b)$). 
+
+Therefore, to avoid such pathological behavior, we will need to assume some control over the variability of the observations. We will develop this assumption in \cref{subsection-subexponential}, and we will show specific examples that satisfy this assumption. Then, in \cref{subsection-solver-track-stop}, we will state our algorithm and discuss its salient properties.
+
+
+
+\subsection{Sub-Exponential Distribution \& Examples} \label{subsection-subexponential}
+We begin by stating our assumption for the variability of $(\tilde A, \tilde b)$. 
+\begin{assumption}\label{assum:SE}
+    There exist $\sigma, \omega \geq 0$ such that $\forall x\in \mathbb{R}^{n}$ with $\mathbb{P}(\tilde Ax = \tilde b) < 1$,
+    \begin{equation}
+        \frac{\|\tilde{A} x - \tilde b\|_2^2 - \ex[\|\tilde{A} x - \tilde b\|_2^2]}{ \ex[\|\tilde Ax - \tilde b\|^2]} \sim \text{SE}\left(\sigma,{\omega}\right).
+    \end{equation}
+\end{assumption}
+\begin{remark}
+\Cref{assum:SE} is a distribution on the \textit{relative} error of the residual norm-squared. Importantly, \cref{assum:SE} allows the variability of the residual norm-squared to grow with the expected residual norm-squared. 
+\end{remark}
+
+Now, we present several key streaming problems that satisfy \cref{assum:consis,assum:SE}: linear inverse problems arising from differential privacy; linear systems observed through random subsets of the system; and a collocation problem evaluated at random points in the domain and boundary.
+
+
+\subsubsection{Differential Privacy \& Matrix Sketching}\label{ex:diff_priv}
+At its core, differential privacy techniques modify raw datasets in a way such that data can be analyzed to achieve results similar to what would be achieved had raw data been used, while protecting the anonymity of the entries in the raw data \cite{choi2020differentially}. As such, differential privacy is a set of methods that are of particular interest for those looking to analyze health or genetic data while respecting patient confidentiality \cite{updadhyayDP}. To achieve its goal, differential privacy is reliant on a transformation, $\mathcal{S}$, of data that produces a similar result with or without the inclusion of any particular observation \cite{updadhyayDP}. Specifically,
+\begin{definition}
+    A transformation $\mathcal{S}$ of a database is $(\epsilon,\psi)$-differentially private if for all $U \subseteq \text{Range}(\mathcal{S})$ and for all databases $X,X'$ where $X$ differs from $X'$ by at most one row, then 
+    \begin{equation}
+        \pr[\mathcal{S}(X) \in U] \leq e^\epsilon  \pr[\mathcal{S}(X') \in U] + \psi
+    \end{equation}
+\end{definition}
+Once a differentially private transformation is created, a solver can have access to as many transformed datasets generated from this transform as it requires.
+
+One differentially private transformation of particular interest for this work is a transform that satisfies the Johnson-Lindenstrauss property \cite{updadhyayDP,blockiDP}, where
+\begin{definition}\label{def:JL}
+    A matrix $S \in \mathbb{R}^{m \times p}$ satisfies the Johnson-Lindenstrauss property if there exists constants $C,\omega > 0$ s.t. for all $\delta \geq 0$ and for any $x \in \mathbb{R}^m$,
+    \begin{equation}
+    \begin{aligned}
+        &\max\lbrace \mathbb{P}\left(\|S^\top x\|_2^2 - \|x\|_2^2 > \delta \|x\|_2^2\right), \mathbb{P}\left(\|S^\top x\|_2^2 - \|x\|_2^2 < -\delta \|x\|_2^2\right)\rbrace \\
+        &\quad < e^{-\min\left\{(Cp\delta^2)/2,\delta/(2\omega) \right\}}.
+    \end{aligned}
+    \end{equation}
+    
+\end{definition}
+\begin{remark}
+Matrices $S$ satisfying \cref{def:JL} are known as sketching matrices and have broad applications in numerical linear algebra \cite{drineas2016randnla,martinsson2020randomized}. Examples of such matrices include the Gaussian matrix \cite{indyk}, the Achlioptas sparse sampling matrix \cite{ACHLIOPTAS2003671}, and the Fast Johnson-Lindenstrauss transform \cite{Ailon2009TheFJ}.  These methods will be the focus of experiment section, and thus we have included the values $C$ and $\omega$ for when $\delta = 1$ in \cref{table-JL-constant-values}.
+
+\end{remark}
+
+Suppose we apply a differential privacy transformation satisfying \cref{def:JL} to a consistent linear system with coefficient matrix $A \in \mathbb{R}^{m \times n}$ and constant vector $b \in \mathbb{R}^m$, and we denote $\tilde A = S^\top A$ and $\tilde b = S^\top b$. Then, we readily see that $(\tilde A, \tilde b)$ satisfy \cref{assum:SE,assum:consis}. 
+\begin{table}
+    \centering
+    \caption{Values of $C$ and $\omega$ in \cref{def:JL} for common sampling methods.}
+    \label{table-JL-constant-values}
+    \begin{tabular}{lccccc}
+          \toprule
+           &$C$ & $\omega$\\
+           \midrule
+          Gaussian Matrix \cite{Dasgupta2003AnEP}  & 0.23467 & .1127\\
+           Achlioptas \cite{ACHLIOPTAS2003671}  & 0.23467 & .1127\\
+           FJLT \cite{Ailon2009TheFJ} & 0.03125 & .0625\\ 
+           \bottomrule
+       \end{tabular} 
+\end{table}
+\subsubsection{Random Subsets}\label{ex:rand_sub}
+One of the simplest versions of the streaming problem is where the observations are generated from random subsets of some larger system. Specifically, a sequence of observations, $\lbrace (\tilde A_k,\tilde b_k): k \in \mathbb{N} \rbrace$, are random i.i.d. subsets of the equations of a larger consistent system, whose coefficient matrix is given by $A \in \mathbb{R}^{m \times n}$ and whose constant vector is $b \in \mathbb{R}^m$.
+
+To prove that this model satisfies \cref{assum:SE}, we need only apply \cref{lemma:boundedSE}: that is, we must show that the relative error between $\Vert \tilde A x - \tilde b \Vert_2^2$ and $\ex \Vert \tilde A x - \tilde b\Vert_2^2$ is bounded for all $x \in \mathbb{R}^n$. Doing so allows us to conclude the following proposition.%, which is proved in \cref{apdx:ex_subexp}.
+\begin{proposition}\label{prop:submat}
+Let $A \in \mathbb{R}^{m \times n}$ and $b \in \mathbb{R}^m$ such that $\exists x^* \in \mathbb{R}^n$ where $Ax^* = b$.
+    Let $\mathcal{S}$ be a random subset of $\lbrace 1,\ldots,m \rbrace$ of size $p \leq m$. Let $S \in \mathbb{R}^{m \times p}$ be the matrix whose columns are the standard basis elements indexed by $\mathcal{S}$. Let $(\tilde A , \tilde b) = (S^\top A,S^\top b)$. Then, for any $x \in \mathbb{R}^n$ such that $Ax \neq b$,
+    \begin{equation} \label{row_subset:exp}
+        \frac{\|\tilde{A} x - \tilde b\|^2_2 - \ex [\|\tilde A x - \tilde b\|^2_2]}{ \ex [\|\tilde A x - \tilde b\|^2_2]} \sim \text{SE}\left(\frac{m}{2p},{0}\right).
+    \end{equation}
+\end{proposition}
+\begin{proof}
+    By \cref{lemma:boundedSE}, all bounded random variables are sub-Exponential with $\omega = 0$. Thus, it is enough to show that the left-hand side of \cref{row_subset:exp} is bounded from below and above. To do this, let $a_i \in \mathbb{R}^n$ denote the $i^\text{th}$ row of $A$, and note that $\mathbb{P}(i \in \mathcal{S}) = p/m$. Therefore, $\ex [ \Vert \tilde A x - \tilde b \Vert_2^2] = \sum_{i = 1}^m \frac{p}{m} [a_i^\top (x - x^*)]^2.$
+       Using this calculation,
+   $
+           0 \leq \|\tilde A x - \tilde b\|^2_2 = \sum_{i \in \mathcal{S}} [a_i^\top (x - x^*)]^2 \leq \sum_{i = 1}^m [a_i^\top (x - x^*)]^2 = \frac{m}{p} \ex [\|\tilde A x - \tilde b \|^2_2].
+   $
+   
+   From this lower and upper bound on $\Vert \tilde A x - \tilde b \Vert_2^2$, we conclude that for any $x$ such that $Ax \neq b$,
+       \begin{equation}
+          -1 \leq  \left| \frac{\|\tilde{A}_k x - \tilde b_k\|^2_2 - \ex [\|\tilde A_k x - \tilde b_k\|^2_2]}{ \ex [\|\tilde A_k x - \tilde b_k\|^2_2]} \right| \leq \frac{m - p}{p}.
+       \end{equation}
+       The result follows.
+   \end{proof}
+
+\subsubsection{Collocation Problem with Random Coordinates} \label{ex:colloc}
+Our final example of a problem that satisfies \cref{assum:SE} is the collocation problem in boundary element analysis. We will describe this problem in detail for a specific setting as it will be used in our largest numerical experiment (see \cref{subsec:boundary}).
+
+ In this problem, we look to approximate the unknown solution, $u(t)$, with $t = (t^{(1)},t^{(2)},t^{(3)}) \in [0,1]^3$, that satisfies 
+\begin{small} 
+ \begin{align}\label{eq:interior}
+    \Delta(u(t)) = \frac{-7 \pi^2}{2} \sin(\pi t^{(1)})\sin\left(\frac{\pi t^{(2)}}{2}\right)\sin\left(\frac{3 \pi t^{(3)}}{2}\right), \text{ } t \in [0,1]^3,\\
+    u(t) = \sin(\pi t^{(1)}) \sin(\pi t^{(2)}/2) \sin(3\pi t^{(3)}/2), \text{ } t \in \partial [0,1]^3,
+\end{align}
+\end{small}
+where $t \in \partial [0,1]^3$ represents the $t$ being on boundary of the cube; and $\Delta$ is the Laplace operator. 
+
+To make this approximation, we wish to find the coefficients, $x_j$, of the linear combination of Quadric Radial Basis functions, $\phi_j(t,\chi_j) = \sqrt{\Vert t - \chi_j\Vert_2^2 + 1}$, and their Laplacians evaluated at a fixed and finite set of control points $\lbrace \chi_j \rbrace$ equally spaced throughout the unit cube.  
+
+Since both the Laplacian and the boundary condition are linear operators, we can represent \cref{eq:interior} as a streaming linear system, whose streams consist of coordinates $t_i \in [0,1]^3$ selected uniformly at random from either the interior (with probability 2/3), the faces (with probability 1/6), or the edges (with probability 1/6). 
+
+With the sampling points $t_i$ and control points $\chi_j$, we form a linear system defined by
+\begin{small}
+\begin{align}
+    \tilde A^{(i,j)} &= 
+    \begin{cases}
+        \phi_j(t_i,\chi_j) &\text{ if } t_i \in \partial [0,1]^3 \\
+         \Delta  \phi_j(t_i,\chi_j) &\text{ if } t_i \in (0,1)^3 
+    \end{cases},\label{eq:collocA} \\
+    \tilde b^{(i)} &= \begin{cases}
+        \sin(\pi t^{(1)}_i) \sin(\pi t^{(2)}_i/2) \sin(3\pi t^{(3)}_i/2) &\text{ if } t_i \in \partial [0,1]^3\\
+        \frac{-7 \pi^2}{2} \sin(\pi t^{(1)}_i)\sin\left(\frac{\pi t^{(2)}_i}{2}\right)\sin\left(\frac{3 \pi t^{(3)}_i}{2}\right) &\text{ if } t_i \in (0,1)^3.\label{eq:collocb}
+    \end{cases} 
+\end{align}
+\end{small}
+
+By design, this defines a consistent system. Now, we show that this problem satisfies \cref{assum:SE}. %with a proof presented in \cref{apdx:ex_subexp}.
+\begin{proposition}\label{prop:colloc}
+    Let $\lbrace t_1,\ldots,t_p \rbrace$ be chosen independently, from $[0,1]^3$ as described above. Let the entries of $\tilde A$ be defined according to \cref{eq:collocA} and those of $\tilde b$ be defined according to \cref{eq:collocb}. Then, if we let $D = {9N}/{\sigma_{\min}( \ex[ \tilde A^\top \tilde A])}$, where $\sigma_{\min}$ is the smallest non-zero singular value and $N$ is the number of columns in $\tilde A$, 
+
+    \begin{equation} \label{colloc:exp}
+        \frac{\|\tilde{A}x - \tilde b\|^2_2 - \ex [\|\tilde A x - \tilde b\|^2_2]}{ \ex [\|\tilde A x - \tilde b\|^2_2]} \sim \text{SE}\left(\frac{D}{2},{0}\right). 
+    \end{equation}
+\end{proposition}
+\begin{proof}
+
+    Let $x^* \in \mathbb{R}^n$ denote any vector such that $\mathbb{P}(\tilde A x^* = \tilde b) = 1$. For any $x \in \mathbb{R}^n$ such that $\mathbb{P}( \tilde A x = \tilde b) < 1$, we can decompose $x - x^*$ into $u \in \mathrm{row}( \ex [ \tilde A^\top \tilde A ])$ and $v \in \mathrm{null}( \ex [\tilde A^\top \tilde A ])$. By construction, $u \neq 0$. Moreover, $v \in \mathrm{null}( \ex[\tilde A^\top \tilde A])$ with probability one (otherwise we would have a contradiction with $v \in \mathrm{null}( \ex [\tilde A^\top \tilde A ])$).
+    
+    Therefore,
+    \begin{equation}
+    0 \leq \frac{ \Vert \tilde A x - \tilde b \Vert_2^2 }{ \ex[ \Vert \tilde A x - \tilde b \Vert_2^2   ] } = \frac{ \Vert \tilde A u \Vert_2^2 }{u^\top \ex [ \tilde A^\top \tilde A ] u} \leq \frac{ \Vert \tilde A \Vert_2^2 }{ \sigma_{\min}( \ex[ \tilde A^\top \tilde A] )},
+    \end{equation}
+    where $\sigma_{\min}$ denotes the smallest non-zero singular value of the given matrix. Using \cref{eq:collocA}, we can find the maximum possible value of $\tilde A$ on the unit cube is $3$ and thus using the equivalence between the infinity and two norms $\|\tilde A\|_2^2 \leq 9N$. So we can set $D = \frac{9N}{\sigma_{\min}( \ex[ \tilde A^\top \tilde A])}$.
+    
+    Hence,
+    \begin{equation}
+    -1 \leq \frac{ \Vert \tilde A x - \tilde b \Vert_2^2 }{ \ex[ \Vert \tilde A x - \tilde b \Vert_2^2   ] } - 1\leq D - 1.
+    \end{equation}
+    Applying \cref{lemma:boundedSE} gives the conclusion.
+\end{proof}
+
+\subsection{Streaming solver with tracking and stopping} \label{subsection-solver-track-stop}
+
+As was discussed in \cref{ch:Intro}, in practice, streaming solvers need to be effectively tracked and stopped. Motivated by this, we present our algorithm---\cref{algo:Adaptive-window}---for tracking and stopping streaming solvers of the form \cref{eq:g1} for linear inverse problems whose observations satisfy \cref{assum:consis,assum:SE}. Now, we describe some of our algorithm's important constituent pieces.
+\begin{small}
+\begin{algorithm}[!htbp]
+    \caption{Tracking and Stopping for Least Squares}\label{algo:Adaptive-window}
+    \begin{algorithmic}[1]
+    \REQUIRE{$B^{-1} \in \mathbb{R}^{n \times n}$ (usually identity matrix), $x_0 \in \mathbb{R}^n$.}
+    \REQUIRE{$\lbrace (\tilde A_k, \tilde b_k) \rbrace \subseteq \mathbb{R}^{p \times n} \times \mathbb{R}^p$ satisfying \cref{assum:consis,assum:SE}.}
+    \REQUIRE{Moving average window widths $\lambda_1 \leq \lambda_2 \in \mathbb{N}$.}
+    \REQUIRE{$\alpha > 0, \xi_I \in (0,1) , \xi_{II} \in (0,1) , \delta_I \in (0,1)$, $\delta_{II} > 1$, $\eta \geq 1$, $\upsilon > 0$.}
+    \STATE $k \leftarrow 0$, $FLAG \leftarrow$ \FALSE
+    \WHILE{$k == 0$ \OR $\tilde \rho_k \geq \upsilon$ \OR 
+        \begin{align} \sqrt{\tilde \iota_k} &\geq \min\Bigg\{\frac{\lambda\eta (1 - \delta_I)^2\upsilon^2}{2\log(1/\xi_I)\sigma^2 \sqrt{\tilde \iota_k} (1+ \log(\lambda))},\frac{\lambda\eta\upsilon(1-\delta_I)}{2\log(1/\xi_I) \omega }, \nonumber\\ &\quad \quad \quad \quad \frac{\lambda\eta (\delta_{II}-1)^2\upsilon^2}{2\log(1/\xi_{II})\sigma^2 \sqrt{\tilde \iota_k} (1+ \log(\lambda))},\frac{\lambda\eta\upsilon(\delta_{II} - 1)}{2 \log(1/\xi_{II})\omega } \Bigg\}\nonumber \end{align}}\label{stopping-condition}
+    \STATE \# Iteration $k+1$ \#
+    \STATE Receive $\tilde A_{k+1}$ and $\tilde b_{k+1}$
+    \STATE $\tilde r_{k+1} \leftarrow \tilde A_{k+1}x_k - \tilde b_{k+1}$
+    \IF{$k==0$}
+    		\STATE $\tilde \rho_{1}, \tilde \iota_{1} \leftarrow \Vert \tilde r_1 \Vert_2^2, \Vert\tilde r_1 \Vert_2^4$
+    		\STATE $\lambda \leftarrow 1$
+    \ELSE
+    		\IF {(\NOT $FLAG$) \AND $\Vert \tilde r_{k+1} \Vert^2_2 > \Vert \tilde r_k \Vert^2_2$}
+                \STATE $FLAG \leftarrow$ \TRUE
+            \ENDIF
+    		\IF {(\NOT $FLAG$) \AND $k < \lambda_1$}
+    			\STATE $\tilde \rho_{k+1}, \tilde \iota_{k+1} \leftarrow (k \tilde \rho_k + \Vert \tilde r_{k+1} \Vert_2^2)/(k+1), (k \tilde \iota_k + \Vert \tilde r_{k+1} \Vert_2^4)/(k+1)$
+    			\STATE $\lambda \leftarrow k+1$
+    		\ELSIF{(\NOT $FLAG$) \AND $k \geq \lambda_1$}
+    			\STATE $\tilde \rho_{k+1},  \leftarrow (\lambda_1 \tilde \rho_k + \Vert \tilde r_{k+1} \Vert_2^2 - \Vert \tilde r_{k-\lambda_1+1}\Vert_2^2)/\lambda_1$
+    			\STATE $\tilde \iota_{k+1} \leftarrow  (\lambda_1 \tilde \iota_k + \Vert \tilde r_{k+1} \Vert_2^4 - \Vert \tilde r_{k-\lambda_1+1}\Vert_2^4)/\lambda_1$
+    			\STATE $\lambda \leftarrow \lambda_1$
+    		\ELSIF{$FLAG$ \AND $\lambda < \lambda_2$}
+    			\STATE $\tilde \rho_{k+1}, \tilde \iota_{k+1} \leftarrow (\lambda \tilde \rho_k + \Vert \tilde r_{k+1} \Vert_2^2)/(\lambda+1), (\lambda \tilde \iota_k + \Vert \tilde r_{k+1} \Vert_2^4)/(\lambda+1)$
+    			\STATE $\lambda \leftarrow \lambda+1$
+    		\ELSE
+    			\STATE $\tilde \rho_{k+1},  \leftarrow (\lambda_2 \tilde \rho_k + \Vert \tilde r_{k+1} \Vert_2^2 - \Vert \tilde r_{k-\lambda_2+1}\Vert_2^2)/\lambda_2$
+    			\STATE $\tilde \iota_{k+1} \leftarrow  (\lambda_2 \tilde \iota_k + \Vert \tilde r_{k+1} \Vert_2^4 - \Vert \tilde r_{k-\lambda_2+1}\Vert_2^4)/\lambda_2$
+    			\STATE $\lambda \leftarrow \lambda_2$
+    		\ENDIF
+    \ENDIF
+
+    \STATE Update the estimated $(1-\alpha)$-interval by computing: $$\tilde \rho_{k+1} \pm \begin{cases}
+        \sqrt{2 \log(2/\alpha)  \frac{\sigma^2 \tilde \iota_{k+1} (1+\log(\lambda))}{\eta \lambda}} & \text{if }\log(2 / \alpha) \leq \frac{\lambda \sigma^2 (1 + \log(\lambda))}{2\omega^2}\\
+        \frac{2\log(2/\alpha)\omega\sqrt{\tilde \iota_{k+1}}}{\sqrt{\eta} \lambda} & \text{if } \log(2 / \alpha) > \frac{\lambda \sigma^2 (1 + \log(\lambda))}{2\omega^2}. 
+    \end{cases}$$
+    \label{Credible-Interval}
+    
+    \STATE $u_{k+1} \leftarrow (\tilde A_{k+1} B^{-1} \tilde A_{k+1}^\top)^\dagger \tilde r_k$
+    \STATE $x_{k+1} \leftarrow x_k - B^{-1}\tilde A_{k+1}^{\top} u_{k+1}$
+
+
+    \STATE $k \leftarrow k + 1$
+    \ENDWHILE
+    \RETURN{$x_{k}$ \AND estimated $(1-\alpha)$-interval}
+    \end{algorithmic}
+\end{algorithm}
+\end{small}
+\begin{remunerate}
+    \item Let $\tilde r_{k+1} = \tilde A_{k+1} x_{k} - \tilde b_{k+1}$ denote the residual computed at iteration $k+1$ (Line 5 of \cref{algo:Adaptive-window}), which is already computed to update $x_{k}$ to $x_{k+1}$ in \cref{eq:g1}. To track the algorithm, we would ideally want to use
+    \begin{equation}
+        \rho_{k+1}^\lambda = \sum_{i = k+1 - \lambda + 1}^{k+1} \frac{\ex[\|\tilde r_i\|_2^2 | \mathcal{F}_{i-1}]}{\lambda} ,
+    \end{equation}
+    where $\lambda$ is the window width (and can be $1$) of the moving average; and $\mathcal{F}_{i}$ is the $\sigma$-algebra generated by $\lbrace (\tilde A_j, \tilde b_j):j=1,\ldots,i\rbrace$. Unfortunately, we cannot compute these expectations; thus, we will need to estimate $\rho_{k+1}^\lambda$. The natural, computationally efficient estimator is 
+    \begin{equation}
+        \tilde \rho_{k+1}^\lambda = \sum_{i = k+1 - \lambda + 1}^{k+1} \frac{\|\tilde r_i\|_2^2}{\lambda},
+    \end{equation}
+    which is calculated from $\tilde\rho_{k}^\lambda$ in Line 11 to 25 of \cref{algo:Adaptive-window}. Note, the window width is adapted as described below.
+
+     
+    \item As discussed in \cref{sec:Intro}, the point estimator, $\tilde \rho_{k+1}^\lambda$, is not enough to track and stop the solver for the streaming problem; we will need to augment this point estimator with an uncertainty set specified by a user's risk tolerances. In order to compute this uncertainty set, we will need the distribution of the point estimator, $\tilde \rho_{k+1}^\lambda$. Indeed, we develop the point estimator's distribution in \cref{sub-Gaussian:estimator}, and an appropriate estimator of this distribution in \cref{lemm:relative-error-M-iota}. The distribution requires a term that is approximated by 
+   
+    \begin{equation}
+        \tilde \iota_{k+1}^\lambda = \sum_{i = {k+1} - \lambda + 1}^{k+1} \frac{\|\tilde r_i\|_2^4}{\lambda},
+    \end{equation}
+which is updated from $\tilde \iota_{k}^\lambda$ in Line 11 to 25 of \cref{algo:Adaptive-window}. Note, the window width is adapted as described below. 
+
+    \item The required input, $B^{-1}$, is the inverse of the symmetric positive definite matrix $B$, which we use to define the inner product space we will use to calculate error, i.e. $\|x_k - x^*\|_B^2$. The $B$ matrix is used in \cite{Gower_2015} to modify the inner product space; however, for practical purposes $B$ is often left as the identity matrix. 
+    
+    \item The constants $\sigma  \text{ and } \omega$ play an important role in the algorithm owing to their relationship with \cref{def:SE}. The parameters $\sigma$ and $\omega$ are constants relating to the size of the tail bound described in \cref{def:SE}. Their values depend on the chosen streaming solver. For instance, in the differential privacy case, $\sigma^2 = \frac{1}{Cp}$ where $p$ is the embedding dimension and the $C$ and $\omega$ values can be found in \cref{table-JL-constant-values}. The constant $p$ is the embedding dimension of the random matrix $S_k$, and also appears in the tail bound of \cref{def:JL}. 
+    %A small lower bound on the size of $p$  is necessary for convergence (see \cref{lemma:iteration-control}, \cref{rem:size_p}).
+    \item Line \ref{stopping-condition} defines the stopping condition. If we were computing $\rho_k^\lambda$ it would be easy to determine when to stop the algorithm as we could stop when $\rho_k^\lambda$ falls below some threshold $\upsilon$. Since we are instead using $\tilde \rho_k^\lambda$, an estimator of $\rho_k^\lambda$, stopping is more challenging because the deviations from the truth can lead to two errors, which we describe presently. \label{stop-cond-desc}
+\begin{remunerate}
+    \item[5a.] One type of error is associated with stopping the algorithm later than desired. Algorithmically, this scenario occurs when $\rho_k^\lambda \leq \upsilon$ while $\tilde \rho_k^\lambda > \upsilon$. This error can be controlled through the use of two user specified quantities. The first quantity specifies how far $\rho_k^\lambda$ is below $\upsilon$. In particular, we let the user choose $\delta_I \in (0,1)$, and we control the probability that $\rho_k^\lambda \leq \delta_{I}\upsilon$ while $\tilde \rho_k^\lambda > \upsilon$. The second necessary quantity is a user specified bound on this probability, $\xi_I$, that indicates the user's level of risk tolerance for possibly stopping too late. 
+    \item[5b.] The second type of error is associated with stopping too early. Algorithmically, this scenario occurs when $\rho_k^\lambda > \upsilon$, while $\tilde \rho_k^\lambda \leq \upsilon$. Similar to the first scenario, we will let the user choose $\delta_{II} > 1$ to quantify how much larger $\rho_k^\lambda$ is in comparison to $\upsilon$, when $\tilde \rho_k^\lambda < \upsilon$. Then, we control this probability with a user-specified value $\xi_{II}$, which reflects the user's level of risk tolerance for potentially stopping too early. 
+    \end{remunerate}
+    
+    \item[6.] The user-specified parameter $\eta$ is an optional parameter to adjust for the conservativeness of the theoretical confidence interval and stopping condition. If the user specifies $\eta = 1$, then there is no adjustment. Reasonable, yet still conservative choices for $\eta$ for the Johnson-Lindenstrauss case can be found in \cref{table-eta}, which are based on numerical simulations.
+    
+\begin{table}[!hb]
+    \caption{Conservative choices of the contraction parameter, $\eta$, by sketching method based on the experiment in \cref{exp:ther}.}
+    \label{table-eta}
+    \centering
+    \begin{tabular}{llll}
+        \toprule
+        \textbf{Sampling Method} & Achlioptas \cite{ACHLIOPTAS2003671} & FJLT \cite{Ailon2009TheFJ}  & Gaussian \cite{Dasgupta2003AnEP}\\
+        \midrule
+          $\eta$ & $26$ & $188$ & $26$\\
+        \bottomrule
+    \end{tabular}  
+  \end{table}
+    
+    
+    \item[7.] Lines 11 to 25 adaptively change the window width of the moving average. Changing the window width of the moving average is a necessary procedure because of the algorithm's two distinct convergence phases. During the first phase, the iterates undergo rapid convergence towards the solution, and thus a smaller window width is desirable to lessen the impact of the earlier iterates. As this progress begins to slow, we enter the second phase of convergence where the randomness inherent to the algorithm becomes more pronounced, making the greater smoothing effects of a wide moving average window beneficial. We determine the change point between these two phases to be the first iteration at which the norm of the sketched residuals is no longer monotonically decreasing, i.e., $\|\tilde r_{k+1}\|_2^2 > \|\tilde r_{k}\|_2^2 $.  At this iteration, we increment the width of the window from its current width to $\lambda_2$. The choice of the monotonic condition is on the grounds that it is both simple and effective; however, other conditions that attempt to estimate the change point between phases could also be used.
+    
+    
+    \item[8.] Lines 11 to 25 inexpensively update $\tilde \rho_k^\lambda$ and $\tilde \iota_k^\lambda$, requiring at most four floating point operations. However, this update can suffer from issues of numerical stability, especially for $\tilde \iota_k^\lambda$. If this is a concern, then $\tilde \rho_k^\lambda$ and $\tilde \iota_k^\lambda$ can be computed in $\mathcal{O}(\lambda_2)$ time simply by taking a mean of stored residual estimates. Note, only the most recent $\lambda$ iterates need to be stored.
+    
+    \item[9.] Line \ref{Credible-Interval} describes a $1-\alpha$ uncertainty set designed to contain  $\rho_k^\lambda$ using $\tilde \rho_k^\lambda$ and $\tilde \iota_k^\lambda$. As with the stopping condition, this uncertainty set is derived in \cref{subsec:cons} from the tail bounding distribution described in \cref{sub-Gaussian:estimator}. The parameter $\alpha$ is selected by the user.
+\end{remunerate}

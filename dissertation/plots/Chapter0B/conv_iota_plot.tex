@@ -1,0 +1,50 @@
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .19 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        ylabel = {Relative Error},
+        legend pos = {south west},
+        legend columns = 4,
+        legend style = {font = \tiny},
+        title = {$\frac{|\tilde{\iota}_k^\lambda - \iota_k^\lambda|}{\iota_k^\lambda}$},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[red] table[x = Iteration, y = 5th, col sep=comma, mark = none]{\tpath/convergediota.csv}; 
+        \addplot[blue] table [x = Iteration, y = 50th, col sep=comma, mark = none]{\tpath/convergediota.csv};
+        \addplot[green!60!black] table [x = Iteration, y = 95th, col sep=comma, mark =none]{\tpath/convergediota.csv};
+        \legend{5th, 50th, 95th }
+    \end{axis}
+\end{tikzpicture}
+%\begin{tikzpicture}
+%    \pgfplotsset{every axis legend/.append style={
+%            at={(0.5,.00003)},
+%            anchor=north}}
+%    \begin{axis}[ymode = log, 
+%        %xmode = log, 
+%        every axis plot/.append style={ultra thick},
+%        major grid style = {lightgray},
+%        height = .2 \textheight,
+%        width = .4 \textwidth,
+%        legend style = {font = \small},
+%        legend columns = 4,
+%        xlabel = {Iteration},
+%        ylabel = {Relative Error},
+%        legend pos = {south west},
+%        title = {$\frac{|\tilde{\iota}_k^\lambda - \iota_k^\lambda|}{\iota_k^\lambda}$ when $\rho_k^\lambda > 10^{-8}$}]
+%        \addplot[red] table[x = Iteration, y = 5th, col sep=comma, mark = none]{./csvs/noconvergediota.csv}; 
+%        \addplot[blue] table [x = Iteration, y = 50th, col sep=comma, mark = none]{./csvs/noconvergediota.csv};
+%        \addplot[green!60!black] table [x = Iteration, y = 95th, col sep=comma, mark =none]{./csvs/noconvergediota.csv};
+%        \legend{5th, 50th, 95th}
+%    \end{axis}
+%\end{tikzpicture}

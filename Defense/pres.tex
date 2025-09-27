@@ -1,0 +1,1271 @@
+%%\documentclass[handout]{beamer}
+%\documentclass{beamer}
+%\usetheme{texsx}
+%\usepackage{subfigure}
+%\usepackage{lipsum}
+%\usepackage{amsfonts}
+%\usepackage{graphicx}
+%%\usepackage{subcaption}
+%\usepackage{epstopdf}
+%\usepackage{algorithmic}
+%\usepackage{longtable}
+%\usepackage{amsmath}
+%\usepackage{float}
+%%\usepackage{amsthm}
+%\usepackage{amssymb} %Use this package for \mathbb notation
+%\usepackage[utf8]{inputenc}
+%\usepackage{color}
+%\usepackage{url}
+%\usepackage{mathtools}
+%\usepackage{xcolor}
+%\usepackage{colortbl}
+%\usepackage{biblatex}
+%\usepackage{algorithmic}
+%\usepackage{algorithm}
+%\usepackage{caption}
+%\usepackage{soul}
+%\usepackage{appendixnumberbeamer}
+%\usepackage{pgfplots}
+%\usepackage{qrcode}
+%\usepgfplotslibrary{groupplots}
+%\pgfplotsset{compat=1.15}
+%\usepackage{mathrsfs}
+%\usetikzlibrary{arrows,shapes}
+%\tikzstyle{every picture}+=[remember picture]
+%\tikzstyle{na} = [baseline=-.5ex]
+%%\captionsetup[figure]{font=small}
+%\newtheorem{claim}{Claim}
+%\newtheorem{assumption}{Assumption}
+%\newcommand{\creflastconjunction}{, and~}
+%\newcommand{\tg}{\tilde{g}}
+%\newcommand{\lin}{ \lim_{k\to \infty}}
+%\newcommand{\T}{AB^{-1} A'S_k(S_k'AB^{-1}A'S_k)^\dagger S_k'}
+%\newcommand{\vsg}[1]{\frac{\|r_#1\|_2^4}{d(1/2 - \delta/3)}}
+%\newcommand{\nat}{\mathbb{N}}
+%\newcommand{\real}{\mathbb{R}}
+%\newcommand{\ex}{\mathbb{E}}
+%\newcommand{\pr}{\mathbb{P}}
+%\newcommand{\siga}{\mathcal{F}_{k - \lambda}}
+%\newcommand{\bound}{M_{k-\lambda}}
+%\newcommand{\col}{{col}}
+%\newcommand{\argmin}{\text{argmin}}
+%\newcommand{\be}{\beta}
+%\bibliography{../sb-wi-thesis-template/main.bib}
+%\makeatletter
+%\let\@@magyar@captionfix\relax
+%\makeatother
+%\usetheme{texsx}
+%%\addtobeamertemplate{navigation symbols}{}{%
+%%    \usebeamerfont{footline}%
+%%    \usebeamercolor[fg]{footline}%
+%%    \hspace{1em}%
+%%    \insertframenumber/\inserttotalframenumber
+%%}
+%
+%%\bibliography{../../met}
+%\makeatletter
+%\let\@@magyar@captionfix\relax
+%\makeatother
+%\tikzset{
+%    invisible/.style={opacity=0},
+%    visible on/.style={alt=#1{}{invisible}},
+%    alt/.code args={<#1>#2#3}{%
+%      \alt<#1>{\pgfkeysalso{#2}}{\pgfkeysalso{#3}} % \pgfkeysalso doesn't change the path
+%    },
+%  }
+%\title{Largistic Regression}
+%\author{Nathaniel Pritchard}
+%
+%\begin{document}
+%Slide 1
+\begin{frame}[c]%{\phantom{title page}} 
+% The \phantom{title page} is a kludge to get the red bar on top
+% \titlepage
+\begin{center}
+	\vspace{5em}
+	% \includegraphics[width=7cm]{WarpedPenguinsReturn}
+	\textcolor{crimsonred}{
+		\textbf{
+			\huge{
+			Largistic Regression
+			}
+	}	
+	}\\
+	\textcolor{crimsonred}{
+	\large{A randomized linear algebra based framework for large-scale logistic regression}
+	}
+	%\begin{tikzpicture}%[show background grid] %% Use grid for positioning, then turn off
+	%	\node[inner sep=0pt,above right] (title) 
+	%		{ \includegraphics[width=7cm]{\titleimage} };
+		% \node (title) at (1.5,1.5) {};
+	%\end{tikzpicture}
+	%\quad
+
+	% \includegraphics[width=7cm]{\titleimage} 
+	
+	\vspace{2em}
+	%\footnotesize\textcolor{gray}{Journal of Cool Beans
+	%\texttt{[arXiv:1234.5678]}}
+	%\vspace{.5em}
+	
+	\large{Nathaniel Pritchard}\\
+	\tiny\textcolor{gray}{Department of Statistics, University of Wisconsin - Madison}\\
+	 % {\fontspec{Zapfino} Flip Tanedo} \quad
+	% \includegraphics[height=1cm]{FlipSansSerif} \quad
+	%\vspace{.5em}
+	%\includegraphics[height=1cm, bottom]{uwmadison}\\
+	\vspace{4em}
+	% \footnotesize\textcolor{gray}{In collaboration with} Csaba Cs\'aki\textcolor{gray}{,} Yuval Grossman\textcolor{gray}{, and} Yuhsin Tsai\normalsize\\
+		\footnotesize\textcolor{gray}{In collaboration with 
+		Vivak Patel}\normalsize\\
+	\textcolor{normal text.fg!50!Comment}{\textit{PhD Defense}, \today}
+	% \textcolor{Comment}{ \;($\pi$ day)}\\
+	% \Comment{4 February 2011}
+\end{center}
+\end{frame}
+
+    \begin{frame}{Presentation in three slides}
+        \textcolor{mygreen}{\textbf{Setting:} Using  \textbf{Inexact Gauss-Newton} to fit a logistic regression with a \textbf{large} number of \textbf{covariates and observations}. We solve  the \textbf{least squares} problems using \textbf{Iterative Right Random Sketching}, IRRS.}
+
+	%We solve propose solving these problems with a randomized linear algebra technique whose progress we \textbf{efficiently and rigorously track.} Then we incorporate this solver into an \textbf{Inexact Gauss-Newton} framework for logistic regression.}
+    \end{frame}
+    \begin{frame}{Presentation in three slides}
+            \textcolor{myred}{\textbf{Problems:}}
+        \begin{enumerate}
+		\item<2-> \textcolor{myred}{The theory for Inexact Gauss-Newton methods requires the use of the \textbf{gradient of the least squares problem tracking methods.}}
+		
+		\item<3-> \textcolor{myred}{Using the \textbf{gradient of the least squares problem} undermines the benefits of IRRS.}
+	\end{enumerate}
+    \end{frame}
+    \begin{frame}{Presentation in three slides}
+    	\textcolor{lager}{\textbf{Contributions:} }
+	\begin{enumerate}
+		\item<2-> \textcolor{lager}{Develop an efficient \textbf{approximate} technique for tracking IRRS.}
+		\item<3-> \textcolor{lager}{\textbf{Modify the theory} for Inexact Gauss-Newton to work with this approximate technique.}
+		\item<4-> \textcolor{lager}{Take a substantial step toward a more \textbf{scalable} logistic regression method.}
+	\end{enumerate}
+    \end{frame}
+         \begin{frame}
+        \tableofcontents
+    \end{frame}
+     \section{How do we solve logistic regression problems?}
+     \begin{frame}
+        \tableofcontents[currentsection] 
+    \end{frame}
+     \begin{frame}{Estimating the probability of success}
+        \textbf{We have:}
+        \begin{itemize}
+            \item<1-> Matrix of observations $A \in \mathbb{R}^{m\times n}$
+            \item<2-> Outcomes $y \in \{0,1\}^m$ (Success or Failure)
+        \end{itemize}
+        \pause
+        \pause
+       \textbf{We want:}
+       \begin{itemize}
+            \item<4-> The probability of `success', $p_i$, based off of each observation's covariates%Given the $i^\text{th}$ row of $A$ what's the probability, $p_i$, this observation is in the ``success'' group?
+       \end{itemize}
+       \pause
+       \pause
+         \begin{equation}
+            p_i = \frac{1}{1+\exp(-A_i^\top\beta)}
+        \end{equation}
+%       \textcolor{mygreen}{\textbf{Notational Note:}} If $Z = \begin{bmatrix}
+%        z_1\\
+%        z_2\\
+%        \vdots \\
+%        z_n
+%       \end{bmatrix}$ then for some function $f:\mathbb{R} \to \mathbb{R}$ 
+%       \begin{equation}
+%        f(Z) = \begin{bmatrix}
+%                    f(z_1)\\
+%                    f(z_2)\\
+%                    \vdots\\
+%                    f(z_n)
+%                \end{bmatrix}
+%        \end{equation}
+        
+    \end{frame}
+    \begin{frame}{How to estimate $\beta$?}
+%    	\pause
+%        We can define a likelihood:
+%        \begin{equation}
+%            \prod_{i=1}^n p_i^{y_i} (1 - p_i)^{1-y_i}
+%        \end{equation}
+        \pause 
+        Minimize the negative log-likelihood:
+        \begin{small}
+        \begin{equation}
+            \ell(\beta) = -\sum_{i = 1}^m y_i \log\left( p_i\right) + (1 - y_i) \log\left(1- p_i\right).
+         \end{equation}
+%         \pause 
+%         \begin{equation}
+%         	\hat \beta = \min_{\beta} \ell(\beta)
+%         \end{equation}
+	\pause 
+	This is accomplished using Gauss-Newton:
+	\begin{equation}
+	    \be_{k} = \be_{k-1} + \alpha_k  \textcolor{myred}{u_k} ,  \uncover<5>{ \textbf{(Outer Loop)}}
+ 	\end{equation}
+	\end{small}
+	\pause
+	\only<4>{
+	\begin{small}
+    	\begin{equation}\label{EQ:NLS}
+        \textcolor{myred}{u_k} = \argmin_{u} \left \|Au + \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right\|_{{B}_{k-1}}^2
+	\end{equation}
+	\end{small}
+	where ${B}_{k-1} =\diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right)$.}
+	\only<5>{
+	\begin{equation}\label{EQ:NLS}
+        \textcolor{myred}{u_k} = \textcolor{lager}{\argmin_{u} \left \|Au + \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right\|_{{B}_{k-1}}^2}
+	\textcolor{lager}{\textbf{ (Inner Loop)}}
+	\end{equation}
+	where ${{B}_{k-1} =\diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right)}$. \textbf{(Outer Loop)}}
+    \end{frame}
+%    \begin{frame}{Optimizing the likelihood}
+%        \begin{itemize}
+%            \item<1-> Could use Gradient descent.
+%             \begin{itemize}
+%                \item<2-> But it tends to be sensitive problem conditioning.
+%                \item<3-> Greater concerns with step size selection.
+%            \end{itemize}
+%            \item<4-> In practice most people use iteratively re-weighted least squares.        
+%            \end{itemize}
+%    \end{frame}
+%    \begin{frame}{Minimizing with Newton's}
+%    $\be_k$ is iteratively updated with
+%\begin{equation}
+%    \be_{k} = \be_{k-1} + \alpha_k  \textcolor{mygreen}{u_k} ,
+%\end{equation}
+%\pause
+%%where $\alpha_k$ is a step-size found using a step-size selection routine and $u_k$ is found by solving 
+%\begin{small}
+%\begin{equation}\label{eq:Newton}
+%\begin{aligned}
+%    A^\top B_{k-1} A \textcolor{mygreen}{u_k} 
+%    = -A^\top\left(y - \frac{1}{1+\exp(-A\be_{k-1})}\right),
+%\end{aligned}
+%\end{equation}
+%\end{small}
+%where 
+%\begin{equation}
+%	B_{k-1} = \diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right).
+%\end{equation}
+%\pause
+%%where $\diag(\cdot)$ is a function that returns a diagonal matrix with the vector input on the diagonal.
+%\begin{itemize}
+%	\item<3->[\textcolor{myred}{-}] Must form this hessian at \textbf{every} iteration.
+%	\item<4->[\textcolor{myred}{-}] Forming the hessian \textbf{squares} the condition number of $B_{k-1}^{1/2}A$.
+%\end{itemize}
+%    \end{frame}
+%    \begin{frame}{Gauss-Newtons for optimization}
+%     $\be_k$ is iteratively updated with
+%   	 \begin{small}
+%    	\begin{equation}
+%	    \be_{k} = \be_{k-1} + \alpha_k  \textcolor{mygreen}{u_k} ,
+% 	\end{equation}
+%	\pause
+%    	
+%    	\begin{equation}\label{EQ:NLS}
+%        \textcolor{mygreen}{u_k} = \argmin_{u} \left \|Au + \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right\|_{{B}_{k-1}}^2, \notag
+%	\end{equation}
+%	\end{small}
+%	where ${B}_{k-1} =\diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right)$.
+%	
+%	\vspace{1em}
+%	
+%	\begin{itemize}
+%	\item<2-> For logistic regression this is equivalent to Newton's method.
+%	\item<3->[\textcolor{mygreen}{+}] Never have to explicitly form the hessian. 
+%	\item<4->[\textcolor{myred}{-}] Standard least squares methods do not scale well with large numbers of covariates.
+%	\begin{itemize}
+%		\item<5-> Fitting logistic regression with 20,000 covariates and 100,000 observations took around \textcolor{myred}{\textbf{21 hours.}}
+%	\end{itemize} 
+%\end{itemize}
+  % \end{frame}
+    \section{The challenge of whale-sized least squares}
+     \begin{frame}
+        \tableofcontents[currentsection] 
+    \end{frame}
+       \begin{frame}[c]{Snakes are easy but whales are hard}{}
+	For $A \in \mathbb{R}^{m \times n}$, $b \in \mathbb{R}^{m},$ and positive definite $B \in \mathbb{R}^{m \times m}$ we wish to 
+	\begin{equation}
+	\min_x \|Ax-b\|_B^2.
+	\end{equation}
+	\pause 
+	Two main types of large-scale least squares:
+	\begin{enumerate}
+		\item<2-> \textbf{Snake (Tall):}
+		\vspace{.15cm}
+		\begin{itemize}
+			\item<3-> Typically $m$ on order of hundreds of thousands or more, $n$ of hundreds
+			\item <4->Lots of methods: Blendenpik, Krylov, Gentleman's \cite{avron,lsqr,MillerGentl}
+		\end{itemize}
+		\vspace{2em}
+		\item[\textcolor{white}{2}]  \textcolor{white}{\textbf{Whale (Tall and Wide):}}
+		\begin{itemize}
+			\item[\textcolor{white}{2}]  \textcolor{white}{Typically $m$ on order of millions or billions, $n$ of thousands or more}
+			\item[\textcolor{white}{2}]  \textcolor{white}{Hope you have a big enough computer}
+			%\item<8-> Try breaking the problem up into smaller pieces
+		\end{itemize}
+	\end{enumerate}
+	\uncover<2->{
+		\begin{picture}(0,0)(0,0)
+			\put(295,170)
+			{\includegraphics[scale=.06, width =3cm, angle = 270]{snake.png}}
+		\end{picture}
+	}
+%	\uncover<5->{
+%		\begin{picture}(0,0)(0,0)
+%			\put(265,80)
+%			{\includegraphics[scale=.07, angle = 270]{whale.png}}
+%		\end{picture}
+%	}
+	
+	\uncover<2->{\tiny{Snake Image: \url{https://stock.adobe.com/search?k=snake+cartoon&asset_id=260402895}}}\\
+	\uncover<5->{\textcolor{white}{\tiny{Whale Image: \url{https://commons.wikimedia.org/w/index.php?curid=52593523}}}}
+\end{frame}
+\begin{frame}{Gentleman's memory advantages}
+    \begin{figure}
+    	\includegraphics[scale=.5]{./images/memory.png}
+    \end{figure}
+	\begin{itemize}
+		\item<1-> Moving data is expensive. The further you have to move it, the higher the cost.
+		\item<2-> Things that are used \textbf{a lot} should be kept \textbf{close} to the cpu. 
+	\end{itemize}
+	\vspace{4em}
+	\tiny{Memory Image from \textit{Computer Architectures} by Dr A. P. Shanthi: \url{https://www.cs.umd.edu/~meesh/411/CA-online/chapter/memory-hierarchy-design-basics/index.html}}
+\end{frame}
+\begin{frame}{Gentleman's makes snakes easy}
+	\centering
+	\input{./tikz/gentlemans.tex}
+\end{frame}
+\begin{frame}
+    \begin{figure}
+    	\includegraphics[scale=.5]{./images/memory.png}
+    \end{figure}
+	\begin{itemize}
+		\item \textcolor{myred}{\textbf{Problem:} When R can't be fit close to the cpu what can you do?}
+		\begin{itemize}
+			\item<2->  Solving a 100,000 by 22,000 logistic regression
+			\item<3-> 100 least squares problems be solved to fit the model
+			\item<4-> Each takes about 15 minutes
+			\item<5-> Total time is about \textbf{25 hours}
+		\end{itemize}
+	\end{itemize}
+	\tiny{Memory Image from \textit{Computer Architectures} by Dr A. P. Shanthi: \url{https://www.cs.umd.edu/~meesh/411/CA-online/chapter/memory-hierarchy-design-basics/index.html}}
+	\end{frame}
+       \begin{frame}[c]{Snakes are easy but whales are hard}{}
+	For $A \in \mathbb{R}^{m \times n}$, $b \in \mathbb{R}^{m},$ and positive definite $B \in \mathbb{R}^{m \times m}$ we wish to 
+	\begin{equation}
+	\min_x \|Ax-b\|_B^2.
+	\end{equation}
+	Two main types of large-scale least squares:
+	\begin{enumerate}
+		\item \textbf{Snake (Tall):}
+		\vspace{.15cm}
+		\begin{itemize}
+			\item Typically $m$ on order of hundreds of thousands or more, $n$ of hundreds
+			\item Lots of methods: Blendenpik, Krylov, Gentleman's \cite{avron,lsqr,MillerGentl}
+		\end{itemize}
+		\vspace{2em}
+		\item<2-> \textbf{Whale (Tall and Wide):}
+		\begin{itemize}
+			\item<3-> Typically $m$ on order of hundreds of thousands or more, $n$ of thousands or more
+			\item <4-> Hope you have \textbf{patience} and a \textbf{big enough computer}
+			%\item<8-> Try breaking the problem up into smaller pieces
+		\end{itemize}
+	\end{enumerate}
+	\uncover<1->{
+		\begin{picture}(0,0)(0,0)
+			\put(295,170)
+			{\includegraphics[scale=.06, width =3cm, angle = 270]{snake.png}}
+		\end{picture}
+	}
+	\uncover<2->{
+		\begin{picture}(0,0)(0,0)
+			\put(265,80)
+			{\includegraphics[scale=.07, angle = 270]{whale.png}}
+		\end{picture}
+	}
+	
+	\uncover<1->{\tiny{Snake Image: \url{https://stock.adobe.com/search?k=snake+cartoon&asset_id=260402895}}}\\
+	\uncover<2->{\tiny{Whale Image: \url{https://commons.wikimedia.org/w/index.php?curid=52593523}}}
+\end{frame}
+%    \begin{frame}{Small Scale: Spaghetti for two}
+%\begin{figure}[H]
+%\centering
+%   \begin{tikzpicture}[scale = .8]
+%        \node[inner sep=0pt] (Kitchen) at (0,0)
+%            {\includegraphics[width=.25\textwidth]{../dissertation/gfx/small_kitchen.jpeg}};
+%        \node at (2.5,0)  {\large $+$};
+%        \node[inner sep = 0pt] (pasta) at (5,0) {\includegraphics[width=.25\textwidth]{../dissertation/gfx/pasta.jpeg}};
+%        \node at (7.5,0)  {\large $=$};
+%        \node at (10,0) (couple) {\includegraphics[width=.25\textwidth]{../dissertation/gfx/DateNight.jpeg}};
+%    \end{tikzpicture}
+%   % \caption{Small apartment kitchen making spaghetti for you and a friend. The images were produced using Microsoft Co-Pilot.}
+% \end{figure}
+%    
+%        %\begin{figure}
+%        %    \input{plots/read_scale.tex}
+%        %\end{figure}
+%     \end{frame}
+%     \begin{frame}{In the Computing Context}
+%     \centering
+%    \begin{tikzpicture}
+%        \node at (0,0) {\includegraphics[scale = .2]{../dissertation/gfx/small_kitchen.jpeg}};
+%        \draw[fill=black] (-.6,3) rectangle (-.5,0);
+%        \draw[fill=black] (-.7,0) -- (-.4,0) -- (-.55,-.25)--cycle;
+%        \node at (-.55,3.2) {CPU};
+%         \uncover<2->{\draw[fill=black] (.6,3) rectangle (.5,0);
+%         \draw[fill=black] (.7,0) -- (.4,0) -- (.55,-.25)--cycle;
+%         \node at (.55,3.2) {Cache};}
+%         \uncover<3->{
+%          \draw[fill=black] (-.05,-2.5) rectangle (.05,-3);
+%          \draw[fill=black] (-.15,-2.5) -- (.15,-2.5) -- (0,-2.25)--cycle;
+%          \node at (0,-3.2) {RAM};}
+%    \end{tikzpicture}
+%     \end{frame}
+%     \begin{frame}{Large Scale: Spaghetti for 80,000}
+%\begin{figure}[H]
+%\centering
+%   \begin{tikzpicture}[scale = .8]
+%        \node[inner sep=0pt] (Kitchen) at (-1,0)
+%            {\includegraphics[width=.2\textwidth]{../dissertation/gfx/small_kitchen.jpeg}};
+%            \node at (.75,0)  {\large $+$};
+%             \node[inner sep=0pt] (Locker) at (2.5,0)
+%            {\includegraphics[width=.2\textwidth]{../dissertation/gfx/storage_locker.jpeg}};
+%        \node at (4.25,0)  {\large $+$};
+%        \node[inner sep = 0pt] (pasta) at (6,0) {\includegraphics[width=.2\textwidth]{../dissertation/gfx/pasta.jpeg}};
+%        \node at (7.75,0)  {\large $=$};
+%        \node at (9.5,0) (couple) {\includegraphics[width=.2\textwidth]{../dissertation/gfx/CampRandall.jpeg}};
+%    \end{tikzpicture}
+%    %\caption{Small apartment kitchen making spaghetti for those attending a Badgers football game. The images were produced using Microsoft Co-Pilot, except for the image of Camp Randall, which taken by Ryan Yee.}
+% \end{figure}
+%    \end{frame}
+% \begin{frame}{A naive transport approach}
+% \centering
+%   \begin{tikzpicture}
+%        \node (kitchen) at (0,0) {\includegraphics[scale = .135]{../dissertation/gfx/small_kitchen.jpeg}};
+%        \node (locker) at (6,0) {\includegraphics[scale = .135]{../dissertation/gfx/storage_locker.jpeg}};
+%        \uncover<1>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<2>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<3>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<4>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<5>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<6>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<6-35>{\node (pasta) at (-.8,-1.5) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%           \uncover<7>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<8>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<9>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<10>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<11>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<12>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%           \uncover<12-34>{\node (pasta) at (-.8,-1) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%           \uncover<13>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<14>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<15>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<16>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<17>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<18>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%           \uncover<18-33>{\node (pasta) at (-.8,-.5) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%	  \uncover<19>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<20>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<21>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<22>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<23>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<24>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%           \uncover<24-32>{\node (pasta) at (-.8,0) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%          \uncover<25>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<26>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<27>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<28>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<29>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<30>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%           \uncover<30-31>{\node (pasta) at (-.8,.5) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%   \end{tikzpicture}
+% \end{frame}
+%  \begin{frame}{A more careful transport approach}
+% \centering
+%   \begin{tikzpicture}
+%        \node (kitchen) at (0,0) {\includegraphics[scale = .135]{../dissertation/gfx/small_kitchen.jpeg}};
+%        \node (locker) at (6,0) {\includegraphics[scale = .135]{../dissertation/gfx/storage_locker.jpeg}};
+%        \uncover<1>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<2>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<3>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<4>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<5>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<6>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<6-7>{\node (pasta) at (-.8,-1.5) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%           \uncover<7>{ \node (car) at (0,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<8>{ \node (car) at (3,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%          \uncover<9>{ \node (car) at (6,2.5) {\includegraphics[scale = .06]{./images/car.png}};}
+%         \uncover<10>{ \node (car) at (6,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%         \uncover<11>{ \node (car) at (3,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%          \uncover<12>{ \node (car) at (0,2.5) {\scalebox{-1}[1]{ \includegraphics[scale = .06]{./images/car.png}}};}
+%           \uncover<12-13>{\node (pasta) at (-.8,-1.5) {\includegraphics[scale = .07]{./images/spaghetti_box.jpeg}};}
+%          \end{tikzpicture}
+% \end{frame}
+%    \begin{frame}{Large-Scale Computing}
+%\centering
+%    \begin{tikzpicture}
+%        \node at (0,0) {\includegraphics[scale = .135]{../dissertation/gfx/small_kitchen.jpeg}};
+%        \node at (6,0) {\includegraphics[scale = .135]{../dissertation/gfx/storage_locker.jpeg}};
+%        \draw[fill=black] (-.5,2.5) rectangle (-.4,0);
+%        \draw[fill=black] (-.6,0) -- (-.3,0) -- (-.45,-.2)--cycle;
+%        \node at (-.55,2.7) {CPU};
+%         \draw[fill=black] (.5,2.5) rectangle (.4,0);
+%         \draw[fill=black] (.6,0) -- (.3,0) -- (.45,-.2)--cycle;
+%         \node at (.55,2.7) {Cache};
+%          \draw[fill=black] (-.05,-2) rectangle (.05,-2.5);
+%          \draw[fill=black] (-.15,-2) -- (.15,-2) -- (0,-1.8)--cycle;
+%          \node at (0s,-2.7) {RAM};
+%          \draw[fill=black] (5.95,-2) rectangle (6.05,-2.5);
+%          \draw[fill=black] (5.85,-2) -- (6.15,-2) -- (6,-1.8)--cycle;
+%          \node at (6,-2.7) {Hard-Disk};
+%    \end{tikzpicture}
+%\end{frame}
+\section{Random sketching to solve whale-sized problems} 
+     \begin{frame}
+        \tableofcontents[currentsection] 
+    \end{frame}
+    \begin{frame}{Emphasizing the problem}
+    	   	\textbf{What we know so far:}
+    	\begin{itemize}
+		\item<1-> Memory accesses kill you computationally
+		\item<2-> When the number of covariates is large, more than a few thousand, there is too much important data to store it all close to CPU.
+	\end{itemize}
+	\vspace{1em}
+	\pause
+	\pause
+	\textbf{What we need to establish:}
+	\begin{itemize}
+		\item<4-> Can we reduce the amount of important data and still solve the system?
+		\item<5-> If the method is iterative, can we track this method without undermining its benefits?
+	\end{itemize}
+    \end{frame}
+\begin{frame}{Turning a whale into a snake}
+	
+	\begin{columns}
+	\begin{column}{0.5\textwidth}
+	Right Sketching:  
+	\begin{itemize}
+		\item<1-> Whale sized matrix: $A \in \mathbb{R}^{m \times n}$
+		\item<2-> Random matrix: $S \in \mathbb{R}^{n \times p}$
+		\item<3-> Multiply whale from the right: $\tilde A = AS \in \mathbb{R}^{m \times p}$
+	\end{itemize}
+	\end{column}
+	\begin{column}{0.5\textwidth}
+	\makebox[\textwidth][c]{
+ 	\begin{tikzpicture}[scale = .6]
+		%\draw [fill = crimsonred] (0,0) rectangle (4,8);
+		\uncover<1->{
+		\node (whale) at (2,4) {\includegraphics[height = 2.5cm,angle=270]{whale.png}};
+		\draw (1,3.5) node {$A$};
+		}
+		\uncover<2->{
+		\draw[fill = lager] (4.6,0) rectangle (5.0,8);
+		\draw[color=white] (4.8,4) node {$S$};
+		}
+		\uncover<3->{
+		\draw[very thick, ->] (5.4,4) -- (6.4,4); 
+		%\draw[fill = green!60!black] (6.4,3) rectangle (10.4,5);
+		%\draw (11.4,4) node {or};
+		%\draw[fill = green!50!black] (6.6,0) rectangle (7.6,8);
+		
+		\node (snake) at (7.1,4) {\includegraphics[ height = 1.25cm, angle=270]{snake-whale.png}};
+		%\draw(8.4,4) node {$\tilde A$};
+		\draw (7.7,3.5) node {$\tilde A$};
+		}
+		%\draw[align = center] (7.9,-1) node {Left Sketching:\\$\tilde A = SA \in \mathbb{R}^{p\times n}$};
+		\draw[align = center] (4,-1.5) node {};
+	\end{tikzpicture}
+	}
+	\end{column}
+\end{columns}
+\end{frame}
+\begin{frame}{Assumption about $S$}
+We assume that distribution $\mathcal{D}$ generating $S$ has a sub-Exponential, $\mathbf{SE}(\sigma^2, \omega)$, approximation property
+\begin{block}{Assumption: Sub-Exponential}
+For any $x \in \real^{n}$, $\delta>0$ if $S$ is drawn from a distribution, $\mathcal{D}$, then
+		\begin{equation}
+		\begin{aligned}
+			\pr&\left(\frac{\left|\|S^\top x\|_2^2 - \ex[\|S^\top x\|_2^2]\right|}{\ex[\|S^\top x\|_2^2]} > \delta\right)\\ 
+			&\leq 2\exp\left(-\frac{1}{2} \min\left\{\frac{\delta^2}{\sigma^2}, \frac{\delta}{\omega} \right\}\right)
+		\end{aligned}
+		\end{equation}
+\end{block}
+\end{frame}
+\begin{frame}
+\centering
+\begin{tikzpicture}
+    \begin{axis}[
+        %ymode = log,
+        width = .8\textwidth,
+        height = .6\textheight,
+        every axis plot/.append style={ultra thick},
+        %ymode = log,
+        xlabel = {$\delta$},
+        ylabel = {$\mathbb{P}(X \geq \delta)$ },
+        title = {Sub-Exponential Distribution},
+        legend style = {font = \tiny},
+        legend pos = north east,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\small}]  
+            \only<1->{
+                \addplot[mygreen, no marks] table [x = x, y = Gvals, col sep=comma]{./csvs/subgaus.csv};
+                \addlegendentry{$\mathbb{P}\left(|\|Sx\|_2^2 - \mathbb{E}\left[\|Sx\|_2^2\right]|/\mathbb{E}\left[\|Sx\|_2^2\right]\right > \delta)$};
+                }
+        \only<3>{\addplot[myred, no marks] table [x = x, y = Expon, col sep=comma]{./csvs/subgaus.csv};
+        \addlegendentry{Exponential};}
+        \only<2>{
+        \addplot[mynavy, no marks] table [x = x, y = Normal, col sep=comma]{./csvs/subgaus.csv};
+        \addlegendentry{Gaussian};
+        }
+        \only<4>{
+        \addplot[violet, no marks] table [x = x, y = SubExp, col sep=comma]{./csvs/subgaus.csv};
+        \addlegendentry{Sub-Exponential};
+        }
+        %\legend{Exponential,Gaussian,Sub-Exponential,$|\|Sx\|_2^2 - \mathbb{E}\left[\|Sx\|_2^2\right]|/\mathbb{E}\left[\|Sx\|_2^2\right]$};
+         
+        
+        
+    \end{axis}
+    \end{tikzpicture}
+\end{frame}
+    \begin{frame}{Visualizing Random Sketching}
+    \begin{figure}
+        \begin{tikzpicture}
+            \draw[fill = green!10] (0,0) -- (1,1) -- (4,1) -- (3,0) -- cycle;
+            \draw[dashed] (2,2) -- (2,.5);
+            \draw (3.7,.9) -- (2,2);
+            \draw (2.85,1.6) node {\tiny $r_0$};
+            \draw (2,.5) -- (2,.7) -- (2.2,.7) -- (2.2,.5);
+            
+            \draw (.6,.2) node {\tiny $\text{col}(A)$};
+            \draw (2.2,2.1) node {\tiny $b$};
+            \draw (3.7,1.1) node {\tiny $O$};%{\tiny $Ax_k$};
+            \filldraw (2,.5) circle (2pt);
+            \draw (1.7,.4) node {\tiny $Ax^*$};
+            \uncover<2->{
+            \draw [red,<->] (5,1.511) -- (2,.1);
+            %\draw[red,->] (4.2,.5) -- (2.6,.4);
+            \draw[red] (4.7,1) node {\tiny $\text{col}(AS_{1})$};
+            }
+            \uncover<3->{
+            \draw[dashed] (2,2) -- (2.83,.506);
+            \draw (2.75,.65) -- (2.9,.72) -- (2.98,.576);
+            %\draw[->] (3.7,.9) -- (2.65,.7);
+            %\draw[<-] (3.1,.7) ..controls (4.5,.6) .. (4,1.5);
+            %\draw (4,1.6) node {\tiny $AS_{k+1}u_{k+1}$};
+            }
+            \uncover<4->{
+            \filldraw[red] (2.83,.506) circle (2pt);
+            \draw (2.9,.3) node {\tiny $AS_1u_1$};
+            %\draw[blue] (2.83,.506) -- (2,2);
+            }
+            \filldraw[magenta] (3.7,.9) circle (2pt);
+            \filldraw[blue] (2,2) circle (2pt);
+        \end{tikzpicture}
+        \end{figure}
+    \end{frame}
+    \begin{frame}{Notation for IRRS}
+        \vspace{16pt}
+        Iterative Right Random sketching (IRRS) updates solution with this recursive formulation:
+%        \only<1>{
+%        \begin{equation}
+%            x_{k+1} = x_{k} - S_{k+1} w_{k+1}, \label{IRRS:update}
+%        \end{equation}
+%        }
+
+        \begin{equation}
+            x_{k+1} = x_{k} - S_{k+1} \only<1>{w_{k+1}}
+            \uncover<2->{\tikz[baseline]{\node[fill=myyellow!50,anchor=base,rounded corners=2pt](d1){$w_{k+1}$};},}
+        \end{equation}
+               \uncover<2->{
+        \begin{itemize}
+            \item Least Squares Problem \tikz[na] \node[coordinate] (s1){};
+       \end{itemize}
+       \begin{tikzpicture}[overlay]
+           \path[->] (s1) edge [bend right] (d1);
+       \end{tikzpicture}
+       $$
+        w_{k+1} = \argmin_{w} \| \tilde A_{k+1} w - (Ax_{k} - b)\|_B^2
+       $$
+        \quad With $A\in\mathbb{R}^{m \times n}, \tilde A_{k+1} = AS_{k+1} \in \mathbb{R}^{m \times p}$, $B \in \mathbb{R}^{m \times m}$.
+        }
+
+        \vspace{1em}
+       \uncover<3->{ \textcolor{mygreen}{($m > 100,000$, $n>20,000$, $p \approx 20$)}}
+        %\begin{itemize}
+        %    \item Has been shown to converge geometrically \cite{patel2022randomized,Pritchard2022}.
+        %\end{itemize}
+        
+    \end{frame}
+        \begin{frame}[c]{Na\"ive tracking methods misrepresent progress}
+	\begin{enumerate}
+            \item<1->\ALERT{\textbf{True Gradient:} $\|A^\top B (Ax - b)\|_2^2$}
+            %\begin{itemize}
+            %	\item<2-> At large scales this undermines the algorithm.
+	%	\item<3-> Could compute this occasionally, but this can lead to many wasted computations.
+	   % \end{itemize}
+            \item<3-> \textcolor{mynavy}{\textbf{True Gradient Moving Average:} $\rho_k^\lambda = \sum_{i=k - \lambda +1}^k \frac{\|A^\top B (Ax_k - b)\|_2^2}{\lambda}$}
+            \pause
+            \end{enumerate}
+            \begin{figure}
+                \centering
+                 \input{plots/phillips_ma_TGMA.tex}
+             \end{figure}
+\end{frame}
+
+        \begin{frame}{Na\"ive tracking methods are expensive}
+        \textbf{True Gradient:} $\|A^\top B (Ax - b)\|_2^2$
+         \uncover<2->{
+    	    	\begin{table}
+		\caption{Costs of algorithmic pieces}
+		\centering
+    		\begin{tabular}{llc}
+       		 \toprule
+        		\textbf{Method} & \textbf{Cost} & \textbf{Accesses to Full Matrix}\\
+        		\midrule
+		 \uncover<2->{Gradient} & $ \uncover<3->{\mathcal{O}(mn)$} &  \uncover<4->{1}\\ 
+         	\uncover<5->{Update} & \uncover<6->{$\mathcal{O}(mp^2)$} &  \uncover<7->{0}\\
+          	 \uncover<9->{Sketched Gradient} &  \uncover<10->{$\mathcal{O}(mp)$} &  \uncover<11->{0} \\
+
+          	 \bottomrule
+    	\end{tabular} 
+	\end{table}
+	}
+	\uncover<8->{If $p = 20$ and $n=22,000$ gradient costs\textbf{ 55 times} as much as update for every iteration}
+	
+%	\vspace{1em}
+%     	\uncover<7->{
+%	\begin{itemize}
+%		\item Could reduce this cost by only periodically computing gradient
+%			\begin{itemize}
+%				\item<8-> \ALERT{This comes at the cost of wasted iterations}
+%			\end{itemize}
+%	\end{itemize}
+%	}
+    \end{frame}
+    \begin{frame}{Estimate $\rho_k^\lambda$ with $\hat \rho_k^\lambda$}
+    	\textcolor{lager}{\textbf{Our Practical Solution:} Take a moving average of the norm squared of the \textbf{\underline{Sketched}} gradients:
+        \begin{equation}
+            \hat \rho_k^\lambda  = \sum_{i=k - \lambda + 1}^k \frac{\|\tilde A^\top_{i+1} B(Ax_i - b)\|_2^2}{\lambda}.
+        \end{equation}}
+    \end{frame}
+
+%\begin{frame}{How do we respect the benefits of the algorithm?}
+%\textcolor{sma}{ Sketched Moving Average: $\hat \rho_k^\lambda = \sum_{i=k - \lambda +1}^k \frac{\|S^\top A^\top (Ax_k - b)\|_2^2}{\lambda}$}
+%            \begin{figure}
+%                 \centering
+%                 \input{plots/phillips_ma_to.tex}
+%             \end{figure}
+%\end{frame}
+%    \begin{frame}{The practical estimator}
+%    	Costs of algorithmic pieces (column subset sampling):
+%    	\begin{table}
+%		\centering
+%    		\begin{tabular}{llc}
+%       		 \toprule
+%        		\textbf{Method} & \textbf{Cost} & \textbf{Accesses to Full Matrix}\\
+%        		\midrule
+%		Gradient & $ \mathcal{O}(mn)$ &  1\\ 
+%         	Update & $\mathcal{O}(mp^2)$ & 0\\
+%          	 \uncover<2->{Sketched Gradient} &  \uncover<3->{$\mathcal{O}(mp)$} &  \uncover<4->{0} \\
+%        		\bottomrule
+%    	\end{tabular} 
+%	\end{table}
+%        \vspace{2em}
+%
+%    \end{frame}
+    \begin{frame}{What do we do about the remaining variability?}
+ We wish quantify the uncertainty of $\hat \rho_k^\lambda- \rho_k^\lambda \bigg| \mathcal{F}_{k-\lambda}$:
+	\begin{enumerate}
+		\item How can we estimate the distribution of this term?
+		\item What is the cost of the dependency between the iterates?
+	\end{enumerate}
+	\pause
+	\begin{theorem}[Pritchard and Patel, 2023] \label{sub-Gaussian:estimator}
+    		Let $\mathcal{P}$ be the projection onto the $\text{Range}(A)$. Let $\siga$ be 
+    		the $\sigma$-algebra generated by $S_1,\dots, S_{k-\lambda}$ then 
+    	\begin{equation}
+        		\hat \rho_{k}^\lambda  - \rho_{k}^\lambda \Big| \siga \sim \mathbf{SE}\left(\frac{\bound^4 \sigma^2 (1 + \log(\lambda))}{ \lambda },\frac{\omega \bound^2}{\lambda} \right),
+    	\end{equation} 
+    	where $\bound = \Vert A^{\top}  \Vert_2 \Vert\mathcal{P} (Ax_{k - \lambda} - b )\Vert_2$  \cite{pritchard2023towards}.
+\end{theorem}
+\end{frame}
+
+
+    \begin{frame}{Moving Average is effective}
+        \begin{figure}
+            \centering
+            \input{plots/phillips_ci.tex}
+        \end{figure}
+    \end{frame}
+    \begin{frame}{Stopping Criterion}
+    	Deterministically we would stop when
+	\begin{equation}
+		\rho_k ^ \lambda < \upsilon.
+	\end{equation}
+	\pause
+	If we use $\hat \rho_k^\lambda$ instead of $\rho_k^\lambda$ we could \textbf{stop too early} meaning for $\delta_{II} > 1$,
+	\pause
+	\begin{equation}
+		\hat \rho_k^\lambda \leq \upsilon \text{ and } \rho_k > \delta_{II} \upsilon.
+	\end{equation}
+	\pause
+	Using our distribution of $\hat \rho_k^\lambda - \rho_k^\lambda$ we can ensure that this occurs with probability no more than $\xi_{II}$, i.e.
+	\begin{equation}
+		\mathbb{P}\left[ \hat \rho_{k+1}^\lambda \leq  \upsilon, \rho_k > \delta_{II} \upsilon \bigg{\vert} \siga \right] < \xi_{II}.
+	\end{equation}
+    \end{frame}
+     \begin{frame}{IRRS Algorithm}
+        \centering
+        \scalebox{.7}{
+        \begin{minipage}{1\linewidth}
+        \begin{algorithm}[H]
+            \caption{\textcolor{lager}{IRRS}}\label{algo:Adaptive-window}
+            \begin{algorithmic}[1]
+            %\REQUIRE{$A \in \mathbb{R}^{m \times n}$, $b \in \mathbb{R}^m$, $B^{1/2} \in \mathbb{R}^{m \times m}$, $x_0 \in \mathbb{R}^n$.}
+            %\REQUIRE{$\lbrace S_k \rbrace$ satisfying \cref{def:JL}.}
+            %\REQUIRE{Moving average window widths $\lambda_1 \leq \lambda_2 \in \mathbb{N}$.}
+            %\REQUIRE{$\alpha > 0, \xi_I \in (0,1) , \xi_{II} \in (0,1) , \delta_I \in (0,1)$, $\delta_{II} > 1$, $\eta \geq 1$, $\upsilon > 0$.}
+
+            %%\STATE $k \leftarrow 0$, $k' \leftarrow \infty$, $\tilde \rho_0^{*} \leftarrow 0$, $\tilde \iota_{0}^{*} \leftarrow 0$, $\rho \leftarrow \{0\}^{\lambda}$, $\iota \leftarrow \{0\}^{\lambda}$
+            \REQUIRE $r_0 \leftarrow Ax_0 - b$
+            \WHILE{Stopping Criterion is not satisfied}\label{stopping-condition}
+            \STATE \# Iteration $k$ \#
+            \STATE  $\tilde A_{k+1} \leftarrow A S_{k+1}$
+            \STATE $\tilde g_{k+1} \leftarrow \tilde A^{\top}_{k+1}r_k$
+            %\STATE 
+            %\IF{$\|\tilde g_{k+1}\|_2^2 \geq \|\tilde g_{k}\|_2^2$}\label{adaptive-condition-first}
+            %\STATE $k' \leftarrow k + 1$
+            %\ENDIF
+            %\STATE $\lambda_o \leftarrow \lambda$
+            %\STATE$
+            %    \lambda \leftarrow \begin{cases}
+            %    \min(k+1,\lambda_1) & k + 1 \leq k' \text{ or } k' = \infty \\
+            %    \min(\lambda_1 + 1 + (k + 1 - k'),\lambda_2) & k + 1 > k'
+            %    \end{cases} 
+            %    $\label{adaptive-condition-last}
+        
+            \STATE Update Moving Average of Sketched Gradients ($\hat \rho_k^\lambda$)%$\tilde \rho_{k + 1}^{\lambda} \leftarrow \frac{\lambda_o\tilde \rho_k^\lambda + \|\tilde g_{k+1}\|_2^2   - \rho[(k + 1)\mod \lambda]}{\lambda}$\label{update:rho} 
+            %\STATE $\rho_{k+1}^\lambda \leftarrow \frac{ \min\lbrace \lambda, k \rbrace \rho_k^\lambda + \Vert \tilde r_k \Vert_2^2 - \Vert \tilde r_{k-\lambda+1} \Vert_2^2 }{\min\lbrace \lambda, k+1 \rbrace}$
+            %\STATE 
+            
+            %%\STATE $\tilde \iota_{k + 1}^{\lambda} \leftarrow \frac{\lambda_o\tilde \iota_k^\lambda + \|\tilde g_{k+1}\|_2^4   - \iota[(k + 1)\mod \lambda]}{\lambda}$ \label{update:iota}
+        
+            %\STATE $\mathbf{\rho}[(k+1)\mod \lambda] \leftarrow \|\tilde g_{k+1}\|_2^2$ 
+            %\STATE $\mathbf{\iota}[(k+1)\mod \lambda] \leftarrow \|\tilde g_{k+1}\|_2^4$ 
+        
+            \STATE Update the estimated $(1-\alpha)$-interval.
+            % by computing: 
+            %$$\tilde \rho_{k+1}^\lambda \pm \max\Bigg(\sqrt{\frac{2 \log(2/\alpha)\tilde \iota_{k+1}^\lambda(1+\log(\lambda))}{Cp\lambda\eta}},
+            %      \frac{2 \log(2/\alpha)\sqrt{\tilde \iota_{k+1}^\lambda} (1 + \log(\lambda))\omega}{\lambda \eta}\Bigg)$$\label{Credible-Interval}
+        
+            \STATE $w_{k+1} \leftarrow \argmin_{w}\|\tilde A_{k+1} w- r_k\|_B^2$ 
+            \STATE $x_{k+1} \leftarrow x_k - S_{k+1} w_{k+1}$
+        	      \STATE $r_{k+1} \leftarrow r_k - \tilde A_{k+1} w_{k+1}$
+            \STATE $k \leftarrow k + 1$
+            \ENDWHILE
+            \RETURN{$x_{k}$ \AND estimated $(1-\alpha)$-interval}
+            \end{algorithmic}
+        \end{algorithm}
+        \end{minipage}
+        }
+    \end{frame}
+
+
+\section{Fitting whale-sized logistic regressions}
+      \begin{frame}
+        \tableofcontents[currentsection] 
+    \end{frame}
+    \begin{frame}{Incorporating IRRS into GN}
+   	\textbf{What we know so far:}
+    	\begin{itemize}
+		\item<1-> Our IRRS procedure that has the potential to be used to fit large least squares problems.
+		\item<2-> Fit Logistic regressions by solving a sequence of least squares problems.
+	\end{itemize}
+	\pause
+	\pause
+	\textbf{What we need to establish:}
+	\begin{itemize}
+		\item<4-> Can we actually use an inexact solver to fit logistic regressions?
+		\item<5-> If we do use such a solver, does the use of $\hat{\rho}_k^\lambda$ effect convergence?
+	\end{itemize}
+    \end{frame}
+     \begin{frame}{Benefits of Inexact Solving}
+     \begin{itemize}
+     	\item One stop inner solver when $ \rho_k^\lambda< 1\times 10^{-20}$
+	\item One stop when $\rho_k^\lambda<0.01^{(2k)} \|\nabla \ell(x_{k-1})\|_2^2$
+     \end{itemize}
+     	\begin{figure}[scale=1.2]
+    \centering
+    \input{./plots/Chapter07/small_log.tex}
+   % \caption{The left plot measures the progress through the norm of the gradient of the logistic likelihood we can see that an exact solver---IRRS stoped at machine precision---and inexact solver---IRRS stopped well short of machine precision---can result in updates that achieve the same progress. However, the right plot shows that the cost of the producing the inexact updates is about half that of the exact results.}
+    \label{fig:small_prog}
+\end{figure}
+
+\end{frame}
+	
+     \begin{frame}{Inexact Newton's}
+             \centering
+        \scalebox{.7}{
+        \begin{minipage}{1\linewidth}
+        \begin{algorithm}[H]
+            \caption{Inexact Gauss Newton}\label{algo:Adaptive-window}
+            \begin{algorithmic}[1]
+                \REQUIRE $\be_0 \in \mathbb{R}^{n}, \epsilon \in (0,1), \eta_k \in (0,1)$
+        \STATE $k = 0$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $B_k = \diag{\frac{\exp(-A\be_{k})}{(1+\exp(-A\be_{k}))^2}}$
+            \STATE Solve  
+            \begin{equation}
+            	\min \left\|Au + \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}\right\|_{{B}_{k}}^2
+            \end{equation}
+            until $u$ satisfies
+            \begin{equation}
+                \begin{aligned}
+                    \left\|A^\top B_k Au + A^\top B_k \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}\right\|_{2}^2 < \eta_k^2 \|\nabla \ell(\be_k)\|_2^2
+                \end{aligned}
+            \end{equation}\label{alg:ILR:thres}
+            \STATE $u_{k+1} = u$
+            \STATE $\be_{k+1} \leftarrow \be_k + u_{k+1}$
+            \STATE $k = k+ 1$
+        \ENDWHILE           
+         \end{algorithmic}
+        \end{algorithm}
+        \end{minipage}
+        }
+     	%  \scalebox{.7}{
+       % \begin{minipage}{1\linewidth}
+     \end{frame}
+     \begin{frame}{How well does it converge?}
+     \begin{theorem}[Dembo and Eisenstat Theorem 2.3 \cite{dembo}]\label{thm:dembo2.3}
+    Assume $\eta_k \leq \eta_{\max} < t < 1$. There exists $\delta >0$ such that, if $\| \be_1 - \be^*\|_2^2 \leq \delta$, the sequence of iterates from Inexact Gauss Newton, $\{ \be_k\}$ converges to $\be^*$. Moreover, the convergence is linear in the sense that 
+    \begin{equation}
+        \|\be_{k+1} - \be^*\|_{A^\top B^*A} \leq t\|\be_k - \be^*\|_{A^\top B^*A}
+    \end{equation}
+\end{theorem}
+   \end{frame}
+             \begin{frame}{What about random estimators?}
+            \textbf{Recall:} We use a moving average of the \textcolor{myyellow}{\textbf{sketched}} gradients for stopping.
+            \begin{figure}
+                \input{plots/phillips_ci_zoom.tex}
+            \end{figure}
+            \pause
+            \textcolor{myred}{\textbf{How do we control for stopping too early?}}
+        \end{frame}
+         \begin{frame}{Inexact IRRS Newton}
+                      \centering
+        \scalebox{.6}{
+        \begin{minipage}{1\linewidth}
+\begin{algorithm}[H]
+    \caption{RSIN}
+    \label{alg:MILR}
+    \begin{algorithmic}[1]
+        \REQUIRE $\be_0 \in \mathbb{R}^{n}, \upsilon \in (0,1), \epsilon \in (0,1), \eta_k \in (0,1)$, $c \in (0,1)$, $\xi_{II} \in (0,1)$, $\delta_{II} > 1$, $\lambda \in \mathbb{N}$
+        \STATE $k = 0$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $B_k = \diag{\frac{\exp(-A\be_{k})}{(1+\exp(-A\be_{k}))^2}}$
+            \STATE $\upsilon = \eta_k^2 \|\nabla \ell(\be_k)\|_2^2 / \lambda$
+            \STATE Run IRRS until stopping condition is satisfied with $\upsilon = \upsilon'$  with $\lambda_1 = \lambda$\label{alg:MILR:IRRS}
+            \begin{small}
+            \begin{equation}
+                \begin{aligned}
+                    \textcolor{lager}{\textbf{IRRS}}\left(\left\|Au_{k+1} + \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}\right\|_{{B}_{k}}^2 , \lambda_1 = \lambda, \upsilon, \xi_{II}, \delta_{II} \right)
+                \end{aligned}
+            \end{equation}
+            \end{small}
+            \textcolor{lager}{\IF{$\langle u_{k+1}, \nabla \ell(\be_k)\rangle < 0 $}\label{alg:MILR:dd_first}
+                \STATE Run line search to $\alpha_k$ that satisfies Armijo conditions.
+                \STATE $\be_{k+1} \leftarrow \be_k + \alpha_k u_{k+1}$
+                \STATE $k = k+ 1$
+            \ELSE
+                \STATE $\upsilon = c \upsilon$ 
+                \STATE Go back to line \ref{alg:MILR:IRRS}.
+            \ENDIF  \label{alg:MILR:dd_last}}
+        \ENDWHILE
+    \end{algorithmic}
+\end{algorithm}
+        \end{minipage}
+        }
+    \end{frame}
+    \begin{frame}{Global Convergence}
+   \begin{block}{Conditions}
+   \begin{enumerate}
+   	\item<2-> We need there to be no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$  then $A_{i\cdot}^\top \beta \geq 0$
+	\item<3-> $L_g$ be the Lipschitz parameter for the gradient
+	\item<4-> Fix a point $\be_0$ let $\mu$ be the such that for all  $\be \in \{\be : \ell(\be) < \ell(\be_0)\}, \sigma_{\min}(\hess(\be)) \geq \mu$
+	\item<5-> $\eta_k < c \mu / L_g$ for $0 < c < 1$
+	\end{enumerate}
+   \end{block}
+\uncover<6->{    \begin{theorem}
+	If we run RSIN and satisfy conditions 1-4, then for some stationary point $\be^*$ have that the sequence $\{\be_k\}$ converges to a $\be^*$.
+\end{theorem}}
+    \end{frame}
+	\begin{frame}{Expected Local Convergence}
+	\begin{block}{Conditions}
+	\only<1-7>{\begin{enumerate}
+		\item<2-> We need there to be no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$  then $A_{i\cdot}^\top \beta \geq 0$
+		\item<3-> $L_g$ be the Lipschitz parameter for the gradients, and \textcolor{myred}{$L_h$ be the Lipschitz parameter for the hessian}
+		\item<4-> \textcolor{myred}{Choose $\delta$ small enough that when $\|\be_0 - \be^*\|_2< \delta$}, we have $\sigma_{\min}(\hess(\be)) \geq \mu$ for all $\be \in \{\be : \ell(\be) < \ell(\be_0)\}$
+		\item<5-> $\eta_k < c \mu / L_g$ for $0 < c < 1$
+		\item<6-> A $\bar \alpha > \alpha_k$ for all $k$
+		\item<7-> Let stopping too early failure rate, $\xi_{II}$,  satisfy $\xi_{II} < (1- c )\mu/((1- c )\mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu})$
+	\end{enumerate}}
+	\only<8>{
+	\begin{enumerate}
+		\item<2-> We need there to be no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$  then $A_{i\cdot}^\top \beta \geq 0$
+		\item<3-> $L_g$ be the Lipschitz parameter for the gradients, and $L_h$ be the Lipschitz parameter for the hessian
+		\item<4-> \textcolor{blue}{Choose $\delta$ small enough that when $\|\be_0 - \be^*\|_2< \delta$, we have $\sigma_{\min}(\hess(\be)) \geq \mu$ for all $\be \in \{\be : \ell(\be) < \ell(\be_0)\}$}
+		\item<5-> \textcolor{blue}{$\eta_k < c \mu / L_g$ for $0 < c < 1$}
+		\item<6->\textcolor{blue}{ A $\bar \alpha > \alpha_k$ for all $k$}
+		\item<7->\textcolor{blue}{ Let stopping too early failure rate, $\xi_{II}$,  satisfy $\xi_{II} < (1- c )\mu/((1- c )\mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu})$}
+	\end{enumerate}
+	}
+	\end{block}
+\end{frame}
+\begin{frame}{Expected Local Convergence}
+\begin{theorem}
+	Let $\ell(\be)$ satisfy conditions 1-6. If we apply the RSIN algorithm then conditioned on the previous iterate $\be_k$
+	\begin{small}
+	\begin{equation}
+	\begin{aligned}
+	\ex&[\|\be_{k+1} - \be^*\|_{2} | \be_{k}]\leq  \frac{L_h(1 - \xi_{II})}{2\mu}\|\be_k - \be^*\|_2^2 \\
+	%&=  \left(\frac{\eta_kL_g - \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu} + \eta_k L_g \right)}{\mu}\right)\right) \|\be_k - \be^*\|_2 \\
+	& + \left( \frac{\eta_k L_g + \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g/\mu} - \eta_k L_g \right)}{\mu} \right)\|\be_k - \be^*\|_2
+	\end{aligned}
+	\end{equation}
+	\end{small}
+	\end{theorem}
+	\end{frame}
+	\begin{frame}{Experiments}
+		\begin{enumerate}
+			\item<1-> $A \in \real^{m \times n}$, Columns $A_1, \dots, A_{n/2}$ have entries from a $\mathcal{N}(0,.01)$ and columns $A_{n/2}, \dots, A_{n}$
+			come from a $\mathcal{N}(0,100)$.
+			\item<2-> Generate $\be$ from a Uniform(0,1) distribution.
+			\item<3-> Use this to generate a logistic regression observations.
+			\item<4-> Fit logistic regression with Exact Gauss-Newton using Gentleman's as the least squares solver.
+			 \item<5-> Compare to Inexact Gauss-Newton with IRRS solver, a block size of 20,  and a schedule of $\rho_k^\lambda<0.01^{(2k)} \|\nabla \ell(x_{k-1})\|_2^2$.
+			\item<6-> Examine the solution quality of both methods on problems wit $m=10,000$.
+			\item<7->Examine timing results for larger experiments with $m=100,000$.
+		\end{enumerate}
+	\end{frame}
+      \begin{frame}{Verification Experiments}
+      \begin{figure}
+	\centering
+	\input{./plots/Chapter07/small_scale.tex}
+	\label{fig:sm-glm-sc}
+\end{figure}
+      
+      \end{frame}
+            \begin{frame}{Large-Scale Experiments}
+%\begin{table}[!h]
+%	\tiny
+%    \caption{Timing results from a 100,000 row matrix for Logistic Regression}
+%   \label{table-glm-solvetimes}
+%    \centering
+%    \begin{tabular}{lllll}
+%        \toprule
+%        \textbf{Method} & \textbf{Number of Columns} &  \textbf{Iterations}& \textbf{Gradient}&\textbf{Time}\\
+%        \midrule
+%         Gauss-Newton & $10,000$ & $36$ &$6.5\times10^{-9}$& $6,233.96$ secs\\
+%          Inexact & $10,000$ & $100$ & $5.3\times10^{-8}$& $2,041.87$ secs\\ 
+%          Gauss-Newton & $20,000$ & $100$ & $3.5\times10^{-8}$& $76,824.42$ secs\\
+%          Inexact & $20,000$ & $100$ & $3.0\times10^{-7}$& $1,949.28$ secs\\ 
+%        \bottomrule
+%    \end{tabular} 
+    \begin{figure}
+    	\input{./plots/runtimes.tex}
+    \end{figure}
+ % \end{table}
+      
+      \end{frame}
+ %    \begin{frame}{}
+%        \centering
+%        \scalebox{.75}{
+%            \begin{tikzpicture}
+%          
+%                \node[shape = rectangle, draw = black, fill=mygreen, visible on = <1->] (Z) at (-2,0) {\textcolor{mywhite}{IRRS}};
+%               \node[shape = circle, draw = black,, visible on = <2->] (A) at (0,0) {$\tilde \rho_{i(k)}^\lambda, \hat{\beta}_{i(k)}$};
+%                \node[shape = rectangle, draw = black, visible on = <3->](B) at (3,0) {$\eta_k \|\nabla \ell(\beta_{k-1}) \|_2^2$};
+%                \node[shape = rectangle, draw = black, visible on = <5->] (C) at (6,2) {$\ell(\beta_{k-1}) < \ell(\hat{\beta}_{i(k)}) $};
+%                \node[shape=circle, fill=red, draw = myred, visible on = <6->](D) at (8,4){\shortstack{Stop\\$\beta_k = \hat{\beta}_{i(k)}$}};
+%                \node[shape = rectangle, fill = myyellow, visible on = <7->] (E) at (8,0){$\eta_k = \alpha \eta_k$};
+%        
+%                \path[->,visible on = <2->] (Z) edge (A);
+%                \path[->,visible on = <3->] (A) edge (B);
+%                \path[->, bend left = 60,visible on = <4->] (B) edge node[fill = mywhite] {$\tilde \rho_k^\lambda >$} (Z);
+%                \path[->,visible on = <5->] (B) edge node[fill=mywhite]{$\tilde \rho_k^\lambda \leq$} (C);
+%                \path[->,visible on = <6->](C) edge node[fill = mywhite]{\textcolor{mygreen}{T}} (D);
+%                \path[->,visible on = <7->](C) edge node[fill = mywhite]{\textcolor{myred}{F}} (E);
+%                \path[->, bend left = 60,visible on = <8->] (E) edge (Z);
+%            \end{tikzpicture}}
+%        \end{frame}
+%        \begin{frame}{Results}{Improvement over non-Adaptive}
+%            \begin{figure}
+%                \includegraphics[scale = .3]{images/liklihood.png}
+%            \end{figure}
+%        \end{frame}
+    \section{Conclusion}
+    \begin{frame}
+        \tableofcontents[currentsection] 
+    \end{frame}
+    \begin{frame}{Summary and Future Work}
+    \textbf{Summary:}
+        \begin{itemize}
+            \item<1-> IRRS methods offer potential computational advantages on large-scale least squares problems.
+            \item<2-> With simple adjustments. approximate progress estimators can perform as well as exact ones.
+            \item<3-> Inexact Gauss-Newton with IRRS could offer valuable computational benefits on large-scale logistic regression problems.
+        \end{itemize}
+        \uncover<4->{\textbf{Future Work:}}
+        \begin{itemize}
+        		\item<5-> Create a scheduling scheme that exploits the properties of logistic regression.
+		\item<6-> Extend this framework to other GLM models.
+		\item<7-> Solving the inner IRRS problem using inexact methods like Krylov solvers.
+        \end{itemize}
+    \end{frame}
+    \begin{frame}
+    	\centering
+    	\textbf{Thanks to all that have helped me get here!}
+    \end{frame}
+    \begin{frame}
+        %\begin{itemize}
+        %    \item Paper: "Towards Practical Large-scale Randomized Iterative Least Squares Solvers through Uncertainty Quantification" \textcolor{myred}{\textul{arXiv:2208.04989}}
+        %\end{itemize}
+        %\vspace{2pt}
+        %\begin{center}
+        %    \textcolor{mygreen}{\qrcode[height = .75in]{https://arxiv.org/abs/2208.04989}}
+        %\end{center}
+       % \vspace{8pt}
+        \centering
+        \textbf{Questions?}
+    \end{frame}
+    \begin{frame}[allowframebreaks]{References}
+    	\bibliographystyle{plain}
+	\bibliography{../dissertation/main.bib}
+        %\printbibliography
+    \end{frame} 
+    \addtocounter{framenumber}{-1}
+    \begin{frame}{Protein quality example}
+        \begin{itemize}
+    	\item Matrix with 5042 covariates and 30,469 rows
+	\item Trying identify malformed proteins
+    \end{itemize}
+    	\begin{table}[!h]
+    \caption{Timing comparison on p53 dataset}
+
+   \label{table-p53-solvetimes}
+    \centering
+    \begin{tabular}{lllll}
+        \toprule
+        \textbf{Method} & \textbf{Iterations}& \textbf{Gradient}&\textbf{Time}\\
+        \midrule
+         Gauss-Newton & $32$ &$7.68\times10^{-8}$& $533.68$ secs\\
+         Inexact & $39$ & $7.05\times10^{-8}$& $320.42$ secs\\ 
+        \bottomrule
+    \end{tabular} 
+  \end{table}
+    \end{frame}
+    \addtocounter{framenumber}{-1}
+    \begin{frame}{Recursive Residual Computation}
+    	\begin{align}
+		r_k & = A x_k - b\\
+		&= A x_{k-1} - A S_{k} u_{k} - b\\
+		&= r_{k-1} - A S_{k} u_{k}\\
+		& = r_{k-1} - \tilde A_{k} u_{k}
+	\end{align}
+    \end{frame}
+    \addtocounter{framenumber}{-1}
+\begin{frame}{Other forms of IRRS update}
+\begin{equation}\label{genco_Update}
+    x_k = x_{k-1} - S_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B(Ax_{k-1} - b),
+\end{equation}
+\begin{equation}\label{res:update}
+    r_k = (I - AS_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B)r_{k-1}.
+\end{equation}
+\end{frame}
+    \addtocounter{framenumber}{-1}
+    \begin{frame}{Convergence of IRRS}
+    \begin{lemma}\label{lemm:non-increasing}
+    Let $\psi_0 \in \mathbb{R}^m$ and let $\left\{\mathcal{P}\psi_k\right\}$ be generated according to the IRRS update scheme for $\{S_k : k \in \nat\}$, which are independent and identically distributed random matrices satisfying the Sub-Exponential assumption. On the event, $\left\{\tau_1<\infty\right\}$ there exists a random $\gamma_1\in\left(0,1\right)$ dependent on $\{S_k : k \in \nat\}$ such that
+    \begin{equation}
+        \|\mathcal{P}\psi_{\tau_1}\|_2 \leq \gamma_1 \|\mathcal{P}\psi_0\|_2.
+    \end{equation}
+\end{lemma}
+    \end{frame}
+        \addtocounter{framenumber}{-1}
+       \begin{frame}{Stopping Criterion}
+\begin{corollary}\label{corr:stopping}
+	Let $\xi_I, \xi_{II}, \delta_{I} \in (0,1)$, $\delta_{II} > 1$ and $\upsilon > 0$.  Then theorem from the previous slide implies  %
+	\begin{small}
+    \begin{equation} \label{eq:actual-typeI-control}
+        \begin{aligned}
+        &\bound^2 \leq \min \left\{ \frac{\lambda (1-\delta_{I})^2\upsilon^2 }{\sigma^2(1 + \log(\lambda))2\log(1/\xi_{I}) \bound^2}, \frac{\lambda \upsilon (1-\delta_{I})}{2\log(1/\xi_{I}) \omega} \right\}\\
+        &\Rightarrow
+        \mathbb{P}\left[ \hat \rho_{k+1}^\lambda > \upsilon, \rho_k^\lambda \leq \delta_I\upsilon \bigg{\vert} \siga \right] < \xi_I,
+        \end{aligned}
+        \end{equation}
+        and
+    \begin{equation} \label{eq:actual-typeII-control}
+        \begin{aligned}
+        &\bound^2 \leq \min \left\{ \frac{\lambda (\delta_{II}-1)^2\upsilon^2 }{\sigma^2 (1 + \log(\lambda))2\log(1/\xi_{II}) \bound^2}, \frac{\lambda \upsilon (\delta_{II} - 1)}{2\log(1/\xi_{II}) \omega} \right\}\\
+        %frac{Cp\lambda\min\{(\delta_{II}-1)^2\upsilon^2,(\delta_{II}-1)\upsilon/\omega\}}{ (1+ \log(\lambda))\log(2/\xi_{II})}
+        &\Rightarrow
+        \mathbb{P}\left[ \hat \rho_{k+1}^\lambda \leq  \upsilon, \rho_k > \delta_{II} \upsilon \bigg{\vert} \siga \right] < \xi_{II}.
+        \end{aligned}
+        \end{equation}
+        \end{small}
+\end{corollary}
+
+\end{frame}
+\addtocounter{framenumber}{-1}
+\begin{frame}{IRRS Scaling to exact solution}
+\centering
+	\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[%ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .7 \textheight,
+        width = .7 \textwidth,
+        xlabel = {Number of Columns},
+        ylabel = {Time (Seconds)},
+        legend pos = {south east},
+        legend columns = 2,
+               xtick pos=bottom,
+	ytick pos=left,
+		xtick align = outside,
+	ytick align = outside,
+        legend style = {font = \tiny, nodes={scale=0.5, transform shape}},
+        title = {Scaling of IRRS on matrices with 100,000 rows},
+        label style={font=\tiny},
+        ylabel style = {yshift = 0cm},
+        xlabel style = {yshift = 0cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = cols, y = time_exact, col sep=comma, mark = none]{./csvs/ls_scaling.csv}; 
+        \addplot[mynavy] table [x = cols, y = time_cd, col sep=comma, mark =none]{./csvs/ls_scaling.csv};
+        \legend{Gentleman's, IRRS}
+    \end{axis}
+\end{tikzpicture}
+\end{frame}
+\addtocounter{framenumber}{-1}
+\begin{frame}{Effect of different choices of $S$}
+	\input{./plots/sketching}
+\end{frame}
+\addtocounter{framenumber}{-1}
+\begin{frame}{Effect of different choices of $p$}
+	\input{./plots/size}
+\end{frame}
+   % \backupbegin
+%\end{document}

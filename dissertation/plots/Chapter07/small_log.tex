@@ -1,0 +1,54 @@
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .3 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        ylabel = {Norm of Gradient},
+        legend pos = {south west},
+        legend columns = 4,
+        legend style = {font = \tiny},
+        title = {Progress of inexact and exact solver},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = it, y = exact, col sep=comma, mark = none]{./csvs/Chapter07/sm_log_progress.csv}; 
+        \addplot[mygreen] table [x = it, y = eisen, col sep=comma, mark =none]{./csvs/Chapter07/sm_log_progress.csv};
+        \legend{Exact, Inexact}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[%ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .3 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Iteration},
+        ylabel = {Inner Iterations},
+        legend pos = {south west},
+        legend columns = 4,
+        legend style = {font = \tiny},
+        title = {Cumulative Inner Iterations of inexact and exact solver},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = it, y = exact, col sep=comma, mark = none]{./csvs/Chapter07/sm_log_iterations_cum.csv}; 
+        \addplot[mygreen] table [x = it, y = eisen, col sep=comma, mark =none]{./csvs/Chapter07/sm_log_iterations_cum.csv};
+        \legend{Exact, Inexact}
+    \end{axis}
+\end{tikzpicture}

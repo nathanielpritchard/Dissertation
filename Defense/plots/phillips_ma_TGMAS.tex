@@ -1,0 +1,44 @@
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+\begin{tikzpicture}
+      %\pgfplotsset{/pgfplots/layers/mylayer/.define layer set=
+    %{axis background,axis grid,main,axis ticks,axis lines,axis tick labels,%
+    %axis descriptions,axis foreground}
+    %{/pgfplots/layers/standard}
+    %}
+    %\pgfplotsset{set layers=mylayer}%
+
+    %\pgfplotsset{/dummy/workaround/.style={/pgfplots/axis on top}}
+    \begin{axis}[
+        %ymode = log,
+        width = .7\textwidth,
+        height = .6\textwidth,
+        every axis plot/.append style={ultra thick},
+        ymode = log,
+        xlabel = {$\|Ax -b \|_2^2$},
+        ylabel = {Progress Estimator Value},
+        title = {Progress estimators compared to residual for Phillips matrix},
+        legend style = {font = \small},
+        legend pos = south east,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = .5cm},
+        xlabel style = {yshift = -.6cm},
+        tick label style={font=\small},
+        x tick label style={rotate = 60}]
+        \begin{pgfonlayer}{background}
+            %\addplot[magenta, only marks, on layer = background] table [x = Error, y = Obs_Res, col sep=comma]{./csvs/phillips.csv};
+            \addplot[green!70!black, only marks, on layer = background] table [x = Error, y = True_Res, col sep=comma]{./csvs/phillips.csv};
+            \addplot[blue, only marks, on layer = background] table [x = Error, y = Mov_Obs_Res, col sep=comma]{./csvs/phillips.csv};
+            \addplot[lager, only marks, on layer = background] table [x = Error, y = Mov_True_Res, col sep=comma]{./csvs/phillips.csv};
+        \end{pgfonlayer}
+        %begin{pgfonlayer}{foreground}
+            %\draw[black,ultra thick, on layer = foreground] (1000,8e-7) -- (1000,1e-5);
+        %\draw[black,ultra thick, on layer = foreground] (988,1e-5) -- (1025,1e-5); 
+        %\end{pgfonlayer}
+         
+        \legend{\ \tiny $\|A^\top(Ax-b)\|_2^2$, \tiny MA Sketched, \tiny MA True};
+        
+    \end{axis}
+\end{tikzpicture}

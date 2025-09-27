@@ -1,0 +1,75 @@
+
+   \pgfdeclarelayer{background}
+   \pgfdeclarelayer{foreground}
+   \pgfsetlayers{background,main,foreground}
+\begin{tikzpicture}
+    \begin{axis}[
+        %ymode = log,
+        width = .47\textwidth,
+        height = .25\textheight,
+        every axis plot/.append style={ultra thick},
+        %ymode = log,
+        xlabel = {$\delta$},
+        ylabel = {$\mathbb{P}(X \geq \delta)$ },
+        title = {Sub-Exponential Distribution},
+        legend style = {font = \tiny},
+        legend pos = north east,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\small}]  
+        \begin{pgfonlayer}{background}
+
+        \addplot[red, no marks, thin, on layer = background] table [x = x, y = Expon, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addlegendentry{Exponential};
+        \addplot[blue, no marks, thin, on layer = background] table [x = x, y = Normal, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addlegendentry{Gaussian};
+        \addplot[lager, no marks, thin, on layer = background] table [x = x, y = SubExp, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addlegendentry{Sub-Exponential};
+         \addplot[green, no marks, thin, on layer = background] table [x = x, y = Gvals, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addlegendentry{$| \|x\|_2^2 - \|Sx\|_2^2| / \|x\|_2^2$};
+        
+        %\legend{Exponential,Gaussian,Sub-Exponential,$|\|Sx\|_2^2 - \|x\|_2^2|/\|x\|_2^2$};
+        \end{pgfonlayer}
+        \begin{pgfonlayer}{foreground}
+            %\draw[black,ultra thick, on layer = foreground] (1000,8e-7) -- (1000,1e-5);
+        %\draw[black,ultra thick, on layer = foreground] (988,1e-5) -- (1025,1e-5); 
+        \end{pgfonlayer}
+         
+        
+        
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        %ymode = log,
+        width = .47\textwidth,
+        height = .25\textheight,
+        every axis plot/.append style={ultra thick},
+        ymode = log,
+        xlabel = {$\delta$},
+        ylabel = {log-scale $ \mathbb{P}(X \geq \delta)$ },
+        title = {Sub-Exponential Distribution},
+        legend style = {font = \tiny},
+        legend pos = south west,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\small}]  
+        \begin{pgfonlayer}{background}
+        \addplot[red, no marks, thin, on layer = background] table [x = x, y = Expon, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addplot[blue, no marks, thin, on layer = background] table [x = x, y = Normal, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addplot[lager, no marks, thin, on layer = background] table [x = x, y = SubExp, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \addplot[green, no marks, thin, on layer = background] table [x = x, y = Gvals, col sep=comma]{./csvs/Chapter02/subgaus.csv};
+        \end{pgfonlayer}
+        \begin{pgfonlayer}{foreground}
+            %\draw[black,ultra thick, on layer = foreground] (1000,8e-7) -- (1000,1e-5);
+        %\draw[black,ultra thick, on layer = foreground] (988,1e-5) -- (1025,1e-5); 
+        \end{pgfonlayer}
+         
+        \legend{Exponential, Gaussian, Sub-Exponential,$|\|Sx\|_2^2 - \|x\|_2^2|/\|x\|_2^2$};
+        
+    \end{axis}
+\end{tikzpicture}

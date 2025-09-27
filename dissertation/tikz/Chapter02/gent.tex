@@ -1,0 +1,83 @@
+\begin{tikzpicture}[scale = .7]
+
+    \begin{scope}
+    \draw (0,4.5) node[rectangle,draw = black] {1};
+    \draw (2.7,4) node{\large $b$};
+    \draw[very thick, ->](2.6,3.7) -- (2.25,2);
+    \draw[align = center](5.15,4.1) node{$Tab$};
+    \draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+    \draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+    \draw[fill = myred] (2.1,0) rectangle (2.2,4);
+    \draw[] (3,.9) rectangle (5,3);
+    \draw[](5.1,.9) rectangle (5.2,3);
+    \draw[fill = mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+    \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+    \draw (1,2.5) node {\large $A$};
+    \draw (3.75,1.7) node {\large $R$};
+    \end{scope}
+    \begin{scope}[xshift = 7cm]
+        \draw (0,4.5) node[rectangle,draw = black] {2};
+        \draw (2.7,4) node{\large $b$};
+        \draw[very thick, ->](2.6,3.7) -- (2.25,2);
+        \draw[align = center](5.15,4.1) node{$Tab$};
+        \draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+        \draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+        \draw[fill = myred] (2.1,0) rectangle (2.2,4);
+        \draw[] (3,.9) rectangle (5,3);
+        \draw[](5.1,.9) rectangle (5.2,3);
+        \draw[fill = mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+        \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+        \draw (1,2.5) node {\large $A$};
+        \draw (3.75,1.7) node {\large $R$};
+        \draw[very thick, fill = blue!60!black] (0,1) rectangle (2,1.9);
+        \draw[very thick, fill = blue!60!black] (2.1,1) rectangle (2.2,1.9);
+    \end{scope}
+    \begin{scope}[yshift = -6cm]
+        \draw[draw = black] (0,4.5) node[rectangle, draw = black] {3};
+        \draw (2.7,4) node{\large $b$};
+        \draw[very thick, ->](2.6,3.7) -- (2.25,2);
+        \draw[align = center](5.15,4.1) node{$Tab$};
+        \draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+        \draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+        \draw[fill = myred] (2.1,0) rectangle (2.2,4);
+        \draw[] (3,.9) rectangle (5,3);
+        \draw[](5.1,.9) rectangle (5.2,3);
+        \draw[fill = mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+        \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+        \draw (1,2.5) node {\large $A$};
+        \draw (3.75,1.7) node {\large $R$};
+        \draw[very thick, fill = blue!60!black] (0,1) rectangle (2,1.9);
+        \draw[very thick, fill = blue!60!black] (2.1,1) rectangle (2.2,1.9);
+        \draw[very thick, fill = blue!60!black] (3,0) rectangle (5,.9);
+        \draw[very thick, fill = blue!60!black] (5.1,0) rectangle (5.2,.9);
+        \draw[very thick, ->](2.2,1.45) .. controls (2.5,-1) .. (4,0);
+        \draw[]  (3,-.9) node {Bring from LT storage};
+    \end{scope}
+    \begin{scope}[xshift = 7cm, yshift = -6cm]
+        \draw[draw = black] (0,4.5) node[rectangle, draw = black] {4};
+        \draw (2.7,4) node{\large $b$};
+        \draw[very thick, ->](2.6,3.7) -- (2.25,2);
+        \draw[align = center](5.15,4.1) node{$Tab$};
+        \draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+        \draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+        \draw[fill = myred] (2.1,0) rectangle (2.2,4);
+        \draw[] (3,.9) rectangle (5,3);
+        \draw[](5.1,.9) rectangle (5.2,3);
+        \draw[fill = mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+        \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+        \draw (1,2.5) node {\large $A$};
+        \draw (3.75,1.7) node {\large $R$};
+        \draw[very thick, fill = blue!60!black] (0,1) rectangle (2,1.9);
+        \draw[very thick, fill = blue!60!black] (2.1,1) rectangle (2.2,1.9);
+        \draw[very thick] (3,0) rectangle (5,.9);
+        \draw[very thick] (5.1,0) rectangle (5.2,.9);
+        \draw[very thick, <-] (5.25,3) ..controls (6,3) and (6,.9).. (5.25,.5);
+        \draw[align = left]  (7.60,1.85) node {Apply\\ Householder\\ Reflections};
+        \draw[very thick] (3,0) rectangle (5,.9);
+        \draw[very thick] (5.1,0) rectangle (5.2,.9);
+        \draw[fill=green!50!blue] (3,3) -- (5,3) -- (5,1) -- cycle;
+        \draw[fill = green!50!blue](5.1,.9) rectangle (5.2,3);    
+    \end{scope}
+    
+    \end{tikzpicture}
+    

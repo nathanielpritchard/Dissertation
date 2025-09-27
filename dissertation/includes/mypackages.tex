@@ -1,0 +1,113 @@
+ %---------------------------------------------------------------------------------------
+% PERSONAL PACKAGES
+%---------------------------------------------------------------------------------------
+% Math Packages
+\usepackage{amsfonts}
+\usepackage{amsthm}
+\usepackage{amssymb}
+\usepackage{amsopn}
+\usepackage{algorithm}
+\usepackage{algorithmic}
+\usepackage{bbm}
+% Referencing
+\usepackage{hyperref}
+\usepackage{cleveref}
+% Plotting
+\usepackage{tikz}
+\usepackage{pgfplots}
+\usepgfplotslibrary{groupplots}
+\usetikzlibrary{matrix}
+\usepgfplotslibrary{fillbetween}
+\usepackage{csvsimple}
+\usepackage{subcaption}
+\usepackage{multirow}
+ \usepackage{longtable}
+ 
+ \usepackage{amsmath}
+ \usepackage{graphicx} 
+ 
+ %---------------------------------------------------------------------------------------
+% Math Functions
+%----------------------------------------------------------------------------------------
+%\newtheorem{remark}{Remark}
+%\newtheorem{hypothesis}{Hypothesis}
+%\crefname{hypothesis}{Hypothesis}{Hypotheses}
+%\newtheorem{lemma}{Lemma}
+%\crefname{lemma}{Lemma}{Lemmas}
+%\newtheorem{definition}{Definition}
+%\crefname{definition}{Definition}{Definitions}
+%\newtheorem{theorem}{Theorem}
+%\crefname{theorem}{Theorem}{Theorems}
+%\newtheorem{corollary}{Corollary}
+%\crefname{corollary}{Corollary}{Corollarys}
+%\newtheorem{proposition}{Proposition}
+
+%\newtheorem{claim}{Claim}
+
+%\newtheorem{definition}{Definition}
+%\newtheorem{lemma}{Lemma}
+%  Single counter for theorems and theorem-like environments:
+\newtheorem{theorem}{Theorem}[chapter]
+\newtheorem{assertion}[theorem]{Assertion}
+\newtheorem{claim}[theorem]{Claim}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{definition}[theorem]{Definition}
+\crefname{definition}{Definition}{Definitions}
+\newtheorem{example}[theorem]{Example}
+\newtheorem{figger}[theorem]{Figure}
+\newtheorem{lemma}[theorem]{Lemma}
+\crefname{lemma}{Lemma}{Lemmas}
+\newtheorem{proposition}[theorem]{Proposition}
+\crefname{proposition}{Proposition}{Propositions}
+\newtheorem{remark}[theorem]{Remark}
+\newtheorem{experiment}{Experiment}
+\crefname{experiment}{Experiment}{Experiments}
+\newtheorem{assumption}{Assumption}
+\crefname{assumption}{Assumption}{Assumptions}
+
+\DeclareMathOperator{\diag}{diag}
+\DeclareMathOperator{\row}{row}
+\DeclareMathOperator{\linspan}{span}
+\DeclareMathOperator{\col}{col}
+\DeclareMathOperator{\rank}{rank}
+\DeclareMathOperator*{\argmin}{arg\,min}
+\newcommand{\creflastconjunction}{, and~}
+\newcommand{\tg}{\tilde{g}}
+\newcommand{\lin}{ \lim_{k\to \infty}}
+\newcommand{\T}{AB^{-1} A'S_k(S_k'AB^{-1}A'S_k)^\dagger S_k'}
+\newcommand{\vsg}[1]{\frac{\|r_#1\|_2^4}{d(1/2 - \delta/3)}}
+\newcommand{\nat}{\mathbb{N}}
+\newcommand{\real}{\mathbb{R}}
+\newcommand{\ex}{\mathbb{E}}
+\newcommand{\pr}{\mathbb{P}}
+\newcommand{\sig}{\mathcal{F}_{i-1}}
+\newcommand{\siga}{\mathcal{F}_{k - \lambda}}
+\newcommand{\bound}{M_{k-\lambda}}
+\newcommand{\be}{\beta}
+\newcommand{\hess}{\nabla^2 \ell}
+\newcommand{\grad}{\nabla \ell}
+% Commands relating to gradients
+\newcommand{\glk}{g_{(k)i}}
+\newcommand{\tglk}{\tilde g_{(k)i}}
+\newcommand{\gr}[2]{g_{(#1)#2}}
+%Command for the least squares problem
+\newcommand{\ls}[3]{\frac{1}{2}\|#1#2-#3\|_2^2} %problem
+
+% Colors
+\definecolor{myblue}{RGB}{128,212,255}
+\definecolor{myred}{RGB}{150, 3, 3}
+\definecolor{navyblue}{RGB}{0,38,77}
+\definecolor{myyellow}{RGB}{222,180,0}
+\definecolor{mywhite}{RGB}{247,247,255}
+\definecolor{mygreen}{RGB}{2, 110, 2}
+\definecolor{crimsonred}{RGB}{153,0,0}		% Neurtal red, good for dark or light bg
+\definecolor{darkcharcoal}{RGB}{25,25,25}		% Darker gray
+\definecolor{charcoal}{RGB}{51,51,51}		% Darker gray
+\definecolor{ash}{RGB}{100,100,100}			% medium gray
+\definecolor{paleblue}{RGB}{0,102,102}		% More of an `ocean' color
+\definecolor{turtlegreen}{RGB}{51,153,0}	% A more neutral green
+\definecolor{paleale}{RGB}{204,204,102}		% Only for dark BG
+\definecolor{lager}{RGB}{140,110,10}		% Use instead of pale ale for white BG
+\definecolor{regal}{RGB}{90,0,120}			% A more neutral purple
+\definecolor{jeans}{RGB}{20,30,150}	

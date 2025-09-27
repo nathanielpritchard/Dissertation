@@ -1,0 +1,443 @@
+Core to the establishment of the theoretical validity of \cref{algo:Adaptive-window} is proving the consistency of the estimator of, and reliability of the uncertainty sets for, $\tilde \rho_k^\lambda$. 
+To accomplish these two tasks, it is first necessary to show that the general form of \cref{eq:g1} converges in all moments. 
+From there, we can then combine this convergence result with Chernoff bounds to derive the distribution around $\tilde \rho_k^\lambda$, a result that also implies $\tilde \rho_k^\lambda$'s consistency for $\rho_k^\lambda$. 
+
+With the consistency established, we use the distribution of $\tilde \rho_k^\lambda$ to derive its uncertainty set. Unfortunately, the uncertainty set will rely on an uncomputable quantity, so we close the section by showing that the uncomputable quantity can be estimated by $\tilde \iota_k^\lambda$ with a reasonable relative error.
+ 
+\subsection{Convergence of the Residuals' Moments}\label{subsec:allmom}
+
+Our first goal is to prove that all the moments of the residual will converge to zero. To achieve this goal, we will show that the moments of the absolute error converge to zero. To this end, we will transform the iteration update, \cref{eq:g1}, into a more amenable form. As we will see, this more amenable form shows that the updates are a sequence of orthogonal projections. Using these orthogonal projections and \cite[Theorem 4.1]{patel2021implicit}, we will show that, at a random iteration, a sufficient, random geometric reduction in the error will occur. Our final step will be to control the random iteration and the random reduction in the error. Once these pieces are in place, we will be able to conclude that the moments of the absolute error and, hence, the residual, decay (geometrically) to zero.
+
+\paragraph{Transformation of Variables}
+To avoid unnecessary considerations about inner products, we will begin with a transformation of the variables by a symmetric square root of $B$. In other words, \cref{eq:g1} becomes
+\begin{small}
+\begin{equation} \label{eq:transformed-update}
+B^{1/2} x_{k+1} = B^{1/2} x_k - B^{-1/2}\tilde A_{k+1}^\top(\tilde A_{k+1}B^{-1}\tilde A_{k+1}^\top )^\dagger (\tilde A_{k+1} x_k - \tilde b_{k+1}).
+\end{equation}
+\end{small}
+To simplify this relationship further, it will be useful to introduce several import spaces. Let
+\begin{small}
+\begin{align}
+\mathcal{H} &=\lbrace x \in \mathbb{R}^n : \mathbb{P}(\tilde A x = \tilde b) = 1 \rbrace, \\
+\mathcal{N} &=\lbrace x \in \mathbb{R}^n : \mathbb{P}(\tilde AB^{-1/2}x = 0) = 1 \rbrace,~\text{and} \\
+\mathcal{R} &= \mathcal{N}^\perp.
+\end{align}
+\end{small}
+Under \cref{assum:consis}, $\mathcal{H} \neq \emptyset$ and denotes the set of all solutions to the linear inverse problem. Moreover, $\mathcal{N}$ represents the null space of the linear problem, which can be equivalently written as $\mathcal{N} = \mathrm{null}( B^{-1/2} \ex [ \tilde A^\top \tilde A ] B^{-1/2})$. From this characterization, $\mathcal{R}$ represents the row space of the linear problem and, equivalently, $\mathcal{R} = \row( B^{-1/2} \ex [\tilde A^\top \tilde A ] B^{-1/2})$. 
+
+
+Using these spaces, let $x^*$ be the orthogonal projection of $x_0$ onto the set $\mathcal{H}$, and let $\beta_k = B^{1/2} (x_{k} - x^*)$. Then, \cref{eq:transformed-update} simplifies to
+\begin{small}
+\begin{equation} \label{eq:transformed-error-iteration}
+\beta_{k+1} = \beta_k - B^{-1/2} \tilde A_{k+1}^\top (\tilde A_{k+1}B^{-1}\tilde A_{k+1}^\top )^\dagger \tilde A_{k+1} B^{-1/2}\beta_k.
+\end{equation}
+\end{small}
+
+
+From \cref{eq:transformed-error-iteration}, we observe that $B^{-1/2} \tilde A_{k+1}^\top  (\tilde A_{k+1}B^{-1}\tilde A_{k+1}^\top)^\dagger \tilde A_{k+1}B^{-1/2}$ is an orthogonal projection onto $\row(\tilde A_{k+1} B^{-1/2})$. As a result, we have an observation and a useful simplification. First,
+\begin{small}
+\begin{lemma} \label{lemma:transformed-errors-are-in-rowspace}
+$\lbrace \beta_k : k+1\in\mathbb{N} \rbrace \subset \mathcal{R}$.
+\end{lemma}
+\end{small}
+\begin{proof}
+By construction, $\mathcal{N} \subset \mathrm{null}(\tilde A_k B^{-1/2})$ for all $k$ with probability one. Hence, $\row(\tilde A_k B^{-1/2}) \perp \mathcal{N}$ with probability one. Letting $\mathcal{P}_\mathcal{N}$ denote the orthogonal projection operator onto $\mathcal{N}$, if $\mathcal{P}_\mathcal{N} \beta_{k} = 0$ then $\mathcal{P}_\mathcal{N} \beta_{k+1} = 0$ by \cref{eq:transformed-error-iteration}. By construction, $\mathcal{P}_\mathcal{N} \beta_0 = 0$. The result follows by induction.
+\end{proof}
+Second, if we let $Q_{k+1}$ be a matrix with orthonormal columns that form a basis for $\row(\tilde A_{k+1} B^{-1/2})$, then \cref{eq:transformed-error-iteration} becomes
+\begin{small}
+\begin{equation} \label{eq:transformed-error-iter-ortho}
+\beta_{k+1} = \beta_k - Q_{k+1} Q_{k+1}^\top \beta_k.
+\end{equation}
+\end{small}
+\paragraph{Geometric Reduction in Error}
+
+Now, let $\tau_0 = 0$ and let $\tau_1$ be the first iteration such that 
+\begin{equation}
+ \col(Q_{1})+ \col(Q_{2}) + \cdots + \col(Q_{\tau_1})  = \mathcal{R},
+\end{equation}
+otherwise let $\tau_1$ be infinite. When $\tau_1$ is finite, we have the following result.
+\begin{lemma}\label{lemma:gamma-between-0-1}
+Let $x_0 \in \mathbb{R}^n$. Let $\lbrace x_k \rbrace$ be generated according to \cref{eq:g1} for $(\tilde A_k, \tilde b_k)$ with the same distribution as $(\tilde A, \tilde b)$ satisfying \cref{assum:consis}. Let $x^*$ be the orthogonal projection of $x_0$ onto $\mathcal{H}$. On the event, $\lbrace \tau_1 < \infty \rbrace$, there exists a $\gamma_1\in (0,1)$ that is a function of $\lbrace Q_1,\ldots,Q_{\tau_1}\rbrace$ such that
+\begin{small}
+\begin{equation}
+\Vert x_{\tau_1} - x^* \Vert_B \leq \gamma_1 \Vert x_0 - x^* \Vert_B.
+\end{equation}
+\end{small}
+\end{lemma}
+\begin{proof}
+By our definition of $\beta_k$, we need only prove that $\exists \gamma_1 \in (0,1)$ such that $\Vert \beta_{\tau_1} \Vert_2 \leq \gamma_1 \Vert \beta_0 \Vert_2$. To prove this, let $q_{k,1},\ldots,q_{k,p}$ denote the columns of $Q_k$. Then, by \cref{eq:transformed-error-iter-ortho},
+\begin{small}
+\begin{equation}
+\beta_{\tau_1} = \left[ \prod_{k=1}^{\tau_1} \left( \prod_{j=1}^p (I - q_{k,j} q_{k,j}^\top ) \right) \right] \beta_0
+\end{equation}
+\end{small}
+Since $\beta_0 \in \mathcal{R}$ by \cref{lemma:transformed-errors-are-in-rowspace}, \cite[Theorem 4.1]{patel2021implicit} implies that there exists a $\gamma_1 \in (0,1)$ that is a function of $\lbrace q_{1,1}, q_{1,2},\ldots,q_{\tau_1,p-1}, q_{\tau_1,p} \rbrace$ such that $\Vert \beta_{\tau_1} \Vert_2 \leq \gamma_1 \Vert \beta_0 \Vert_2$.
+\end{proof}
+
+We need not stop at $\tau_1$. In fact, we can iterate on this argument in the following manner. When $\lbrace \tau_{\ell} < \infty \rbrace$, define $\tau_{\ell+1}$ to be the first iteration after $\tau_{\ell}$ such that
+\begin{small}
+\begin{equation}
+ \col(Q_{\tau_{\ell} + 1}) + \col( Q_{\tau_{\ell}+2} ) + \cdots + \col(Q_{\tau_{\ell+1}})  = \mathcal{R},
+\end{equation}
+\end{small}
+otherwise let $\tau_{\ell+1}$ be infinite. Then, we have the following straightforward corollary.
+\begin{corollary} \label{corollary:geometric-convergence}
+Let $x_0 \in \mathbb{R}^n$. Let $\lbrace x_k \rbrace$ be generated according to \cref{eq:g1} for $(\tilde A_k, \tilde b_k)$ with the same distribution as $(\tilde A, \tilde b)$ satisfying \cref{assum:consis}. Let $x^*$ be the orthogonal projection of $x_0$ onto $\mathcal{H}$. On the event, $ \cap_{\ell = 1}^L \lbrace \tau_\ell < \infty \rbrace$, there exists $\gamma_\ell\in (0,1)$ that is a function of $\lbrace Q_{\tau_{\ell-1}+1},\ldots,Q_{\tau_{\ell}}\rbrace$ for $\ell = 1,\ldots,L$, such that
+\begin{small}
+\begin{equation}
+\Vert x_{\tau_L} - x^* \Vert_B \leq \left( \prod_{\ell=1}^L \gamma_\ell \right) \Vert x_0 - x^* \Vert_B.
+\end{equation}
+\end{small}
+\end{corollary}
+
+\paragraph{Control of the Random Rate and Random Iteration}
+Of course, \cref{corollary:geometric-convergence} does not imply that the absolute error converges to zero. In fact, \cref{corollary:geometric-convergence} has two points of failure. First, it may happen that $\gamma_{\ell} \to 1$ as $\ell \to \infty$ with some nonzero probability; that is, we have no control over the random rate of convergence. This issue is addressed by the following result, which relies on the independence of $\lbrace (\tilde A_k, \tilde b_k) \rbrace$.
+\begin{lemma} \label{lemma:convergence-rate-iid}
+Let $x_0 \in \mathbb{R}^n$. Let $\lbrace x_k \rbrace$ be generated according to \cref{eq:g1} for independent $\lbrace (\tilde A_k, \tilde b_k) \rbrace$ with the same distribution as $(\tilde A, \tilde b)$ satisfying \cref{assum:consis}. Let $x^*$ be the orthogonal projection of $x_0$ onto $\mathcal{H}$.
+Then, whenever they exist, $\lbrace \tau_{\ell} - \tau_{\ell-1}: \ell \in \mathbb{N} \rbrace$ are independent and identically distributed; and $\lbrace \gamma_{\ell}: \ell \in \mathbb{N} \rbrace$ are independent and identically distributed.
+\end{lemma}
+\begin{proof}
+When $\tau_{\ell}$ is finite, by \cite[Theorem 4.1.3]{durrett2013probability}, $\lbrace Q_{\tau_{\ell} +1}, \ldots, Q_{\tau_{\ell}+k} \rbrace$ given $\tau_{\ell}$ are independent of $\lbrace Q_{1},\ldots,Q_{\tau_{\ell}} \rbrace$ and are identically distributed to $\lbrace Q_1,\ldots,Q_k \rbrace$  for all $k$. Therefore, $\tau_{\ell} - \tau_{\ell-1}$ are independent and identically distributed, as are $\gamma_{\ell}$. 
+\end{proof}
+
+The second point of failure in \cref{corollary:geometric-convergence}, as alluded to in \cref{lemma:convergence-rate-iid}, is the existence of $\lbrace \tau_{\ell} \rbrace$. Specifically, on $\lbrace \tau_{\ell} = \infty \rbrace$, \cref{corollary:geometric-convergence} will no longer supply a rate of improvement in the absolute error. Therefore, we must show that $\lbrace \tau_{\ell} < \infty \rbrace$ occurs with probability one, which is the content of the next result. 
+
+
+\begin{lemma} \label{lemma:iteration-control}
+Let $x_0 \in \mathbb{R}^n$. Let $\lbrace x_k \rbrace$ be generated according to \cref{eq:g1} for independent $\lbrace (\tilde A_k, \tilde b_k) \rbrace$ with the same distribution as $(\tilde A, \tilde b)$ satisfying \cref{assum:consis,assum:SE}. Let $x^*$ be the orthogonal projection of $x_0$ onto $\mathcal{H}$.
+
+Then $\mathbb{P}( \tau_\ell < \infty) = 1$ for every $\ell \in \mathbb{N}$. Moreover, $\exists \pi \in (0,1]$ such that, for all $\ell \in \mathbb{N}$ and $k \geq \rank(\mathcal{R})$,
+\begin{small}
+\begin{equation}\label{lemma:itcontrol:eq:negbinom}
+\mathbb{P}( \tau_{\ell} - \tau_{\ell-1} = k ) \leq \binom{k-1}{\rank(\mathcal{R}) - 1}(1-\pi)^{k - \rank(\mathcal{R})}\pi^{\rank(\mathcal{R})}.
+\end{equation}
+\end{small}
+\end{lemma}
+\begin{proof}
+Given that $\lbrace Q_k : k \in \mathbb{N} \rbrace$ are independent and identically distributed, we will show that the probability that $\col(Q_1) + \cdots + \col(Q_{k+1})$ grows in dimension relative to $\col(Q_1) + \cdots + \col(Q_k)$, when $\dim(\col(Q_1) + \cdots + \col(Q_k) ) < \rank(\mathcal{R})$ is some $\pi \in (0,1]$. As a result, the probability that the dimension increases $\rank(\mathcal{R})$ times in $k$ iterations (with $k \geq \rank(\mathcal{R})$) is dominated by a negative binomial distribution. In other words, for $k \geq \rank(\mathcal{R})$,
+\begin{small}
+\begin{equation}
+\mathbb{P}\left( \tau_1 = k \right) \leq \binom{k - 1}{ \rank(\mathcal{R}) - 1}(1 - \pi)^{k - \rank(\mathcal{R})}\pi^{\rank(\mathcal{R})}.
+\end{equation}
+\end{small}
+Therefore, $\tau_1$ is finite with probability one. The result for $\tau_{\ell} - \tau_{\ell-1}$ follows by \cref{lemma:convergence-rate-iid}.
+
+Thus, we need only show that the probability that the dimension grows is bounded from below by $\pi \in (0,1]$. To do so, we need only show that $\exists \pi > 0$ such that for any $z \in \mathcal{R}$, $\mathbb{P}( \Vert Q_1^\intercal z \Vert_2^2 > 0 ) \geq \pi$. 
+Recall that $\col(Q_1) = \row(\tilde A_1 B^{-1/2} ) \subset \mathcal{R}$. Hence, $\mathbb{P}( \Vert Q_1^\top z \Vert_2^2 > 0 )=\mathbb{P}( \Vert \tilde A B^{-1/2} z \Vert_2^2 > 0 )$.
+By \cref{def:SE}, for any $\delta \in (0,1)$,
+\begin{small}
+\begin{align}
+\mathbb{P}\left( \Vert\tilde A B^{-1/2} z \Vert_2^2 > 0 \right) 
+&\geq  \mathbb{P}\left( \Vert\tilde A B^{-1/2} z \Vert_2^2 \geq (1 - \delta) \ex [ \Vert\tilde A B^{-1/2} z \Vert_2^2 ] \right) \\
+&\geq  1 - \mathbb{P}\left( \frac{\Vert\tilde A B^{-1/2} z \Vert_2^2 - \ex [ \Vert\tilde A B^{-1/2} z \Vert_2^2 ]}{\ex [ \Vert\tilde A B^{-1/2} z \Vert_2^2 ]} < - \delta\right) \\
+&\geq 1 - \exp( - \min\lbrace \delta^2/(2\sigma^2), \delta/(2\omega) \rbrace).
+\end{align}
+\end{small} 
+Note, for any $\delta \in (0,1)$, the last term is strictly larger than $0$. Hence, we can fix a $\delta \in (0,1)$ and set the resulting value to $\pi$.
+\end{proof}
+
+\paragraph{Convergence of the Moments}
+We now put these pieces together to conclude as follows.
+\begin{theorem}\label{thm:convergence-of-moments}
+Let $x_0 \in \mathbb{R}^n$. Let $\lbrace x_k \rbrace$ be generated according to \cref{eq:g1} for independent $\lbrace (\tilde A_k, \tilde b_k) \rbrace$ with the same distribution as $(\tilde A, \tilde b)$ satisfying \cref{assum:consis,assum:SE}. Let $x^*$ be the orthogonal projection of $x_0$ onto $\mathcal{H}$.
+Then, for any $d \in \mathbb{N}$, $\mathbb{E}[ \Vert Ax_k - b \Vert_2^d]  \to 0$ and $\mathbb{E}[ \Vert x_k - x^* \Vert_B^d ] \to 0$ as $k \to \infty$. Additionally,
+for any $\ell \in \mathbb{N}$, we have 
+\begin{small}
+\begin{equation}
+    \mathbb{E}\left[ \Vert x_{\tau_{\ell}} - x^* \Vert_B^d \right] \leq \mathbb{E}\left[\gamma_1^d \right]^\ell \Vert x_0 - x^* \Vert_B^d.
+\end{equation}
+\end{small}
+\end{theorem}
+\begin{proof}
+It is enough to show that $\mathbb{E}[ \Vert x_k - x^* \Vert_B^d ] \to 0$ as $k \to \infty$. By \cref{eq:transformed-error-iter-ortho}, the absolute error is a non-increasing sequence. Thus, we need only show that a subsequence converges to zero. By \cref{corollary:geometric-convergence,lemma:convergence-rate-iid,lemma:iteration-control},
+\begin{small}
+    \begin{equation}
+        \mathbb{E}\left[ \Vert x_{\tau_{\ell}} - x^* \Vert_B^d \right] \leq \mathbb{E}\left[\gamma_1^d \right]^\ell \Vert x_0 - x^* \Vert_B^d,
+    \end{equation}
+\end{small}
+
+for all $\ell \in \mathbb{N}$, where $\mathbb{E}[\gamma_1^d] < 1$. Therefore, as $\ell \to \infty$, the conclusion follows.
+\end{proof}
+
+\subsection{Distribution and Consistency of Estimators} \label{subsec:cons}
+Using the convergence of the moments established in \cref{thm:convergence-of-moments}, we now determine the distribution of $\tilde \rho_k^\lambda$. Determining the distribution of $\tilde \rho_k^\lambda$ would be easy if the terms in the sum, $\tilde r_{k-\lambda+1},\ldots,\tilde r_k$, were independent, as \cref{assum:SE} would imply that $\tilde \rho_k^\lambda$ is sub-Exponential. Unfortunately, the terms composing $\tilde \rho_k^\lambda$ are dependent. Fortunately, we innovate the following proof to manage the dependencies and conclude, $\tilde \rho_k^\lambda$ is sub-Exponentially distributed with a variance that is only a logarithmic term worse than the independent case.  
+
+
+Since we are concerned with the consistency of the estimators we need to first understand the distribution conditioning on $\siga$, the $\sigma$ - algebra generated by $\{(\tilde A_j, \tilde b_j): j= 1, \cdots k-\lambda\}$, of $\|\tilde r_i\|_2^2 - \ex[\|\tilde r_i\|_2^2 | \mathcal{F}_{i-1} ] \Big| \mathcal{F}_{k-\lambda}$ for any $i > k - \lambda$, rather than the relative difference.
+\begin{lemma}\label{lemma:abs_diff}
+  Suppose the setting of \cref{thm:convergence-of-moments} holds.
+Then, for any $i > k - \lambda$, 
+
+    \begin{equation}
+        \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i\|_2^2 | \mathcal{F}_{i-1} ] \Big\vert \siga  \sim \textbf{SE}(\sigma \bound, \omega \bound),
+    \end{equation} 
+
+    
+    where $\bound = \ex [\Vert \tilde A B^{-1/2} \Vert_2^2] \Vert x_{k - \lambda} - x^* \Vert_B^2$. 
+\end{lemma}
+\begin{proof}
+By \cref{lemma:cons_se}
+, $c_1(Y - \mu)/\mu \sim SE( c_2\sigma, c_2\omega)$ for any $c_1 \in \mathbb{R}$ and any $c_2 \geq |c_1|$. If we apply this concept to \cref{assum:SE} with $c_1 = \ex[ \Vert r_i \Vert_2^2 | \mathcal{F}_{i-1}]$, then, for any $\delta > 0$,
+
+\begin{equation}
+\begin{aligned}
+&\max\left\lbrace 
+\mathbb{P}\left( \Vert \tilde r_i \Vert_2^2 - \ex [\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1}] > \delta | \mathcal{F}_{i-1} \right),
+\mathbb{P}\left( \Vert \tilde r_i \Vert_2^2 - \ex [\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1}] < - \delta | \mathcal{F}_{i-1} \right) 
+\right\rbrace \\
+&\quad \leq e^{-\min\left\lbrace \frac{\delta^2}{ 2\ex [\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1}]^2 \sigma^2}, \frac{\delta}{ 2\ex [\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1}]\omega} \right\rbrace}.
+\end{aligned}
+\end{equation}
+Moreover,
+\begin{equation}
+    \ex [ \Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1}] \leq \ex [\Vert \tilde A B^{-1/2} \Vert_2^2]\Vert x_{i-1} - x^* \Vert_B^2 \leq \bound \label{rtoM}
+\end{equation}
+
+by \cref{eq:transformed-error-iter-ortho}. Taking expectations of the probabilities with respect to $\siga$ in the previous display equation and noting that $\bound$ is measurable with respect to $\siga$, we conclude.  
+\end{proof}
+
+Using this lemma, we now characterize the distribution of $\tilde \rho_k^\lambda - \rho_k^\lambda$ to be sub-Exponential. 
+\begin{theorem}\label{sub-Gaussian:estimator}
+    Suppose the setting of \cref{thm:convergence-of-moments} holds. Then, 
+    \begin{small}
+        \begin{equation}
+            \tilde \rho_{k}^\lambda - \rho_{k}^\lambda \Big| \mathcal{F}_{k-\lambda} \sim \mathbf{SE}\left(\sigma \bound\sqrt{\frac{(1 + \log(\lambda))}{ \lambda }},\frac{\omega \bound}{\lambda} \right).
+        \end{equation} 
+    \end{small}
+
+\end{theorem}
+\begin{proof}
+    Using \cref{lemma:abs_diff} and induction, we will prove, for $|t| \leq \lambda/(\omega \bound)$, 
+    \begin{small}
+    \begin{equation}\label{eq:chernoff}
+    \begin{aligned}
+    \ex \left[ e^{ t (\tilde \rho_k^\lambda - \rho_k^\lambda )} | \siga \right] &=
+    \mathbb{E}\left[ \left. \prod_{i=k-\lambda+1}^k \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2  | \mathcal{F}_{i-1} \right]\right) \right\rbrace  \right\vert \siga \right] \\
+    & \leq \exp\left( \frac{t^2 \sigma^2 \bound^2}{2 \lambda } \sum_{j=1}^\lambda \frac{1}{j} \right).
+    \end{aligned}
+    \end{equation}
+    \end{small}
+    We can then use a logarithm to bound the summation, which yields the conclusion.
+    
+    The base case of $\lambda = 1$ follows trivially from \cref{lemma:abs_diff}. Now assume that the result holds up to $\lambda - 1$. Then,
+    \begin{small}
+    \begin{align}
+    &\mathbb{E}\left[ \left. \prod_{i=k - \lambda+1}^k \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace  \right\vert \siga \right] \\
+    &= \mathbb{E}\left[ \mathbb{E}\left[\left. \left. \prod_{i=k - \lambda+1}^{k} \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace \right\vert \mathcal{F}_{k-1} \right] \right\vert \siga \right] \\
+    &=\mathbb{E}\left[  \mathbb{E} \left[ \left. \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_k \Vert_2^2 - \ex\left[\Vert \tilde r_k \Vert_2^2  | \mathcal{F}_{k-1} \right]\right) \right\rbrace \right\vert \mathcal{F}_{k-1} \right] \right. \nonumber \\
+    &\quad \times \left. \left.  \prod_{i=k - \lambda+1}^{k-1} \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace  \right\vert \siga \right] \\
+    &\leq \mathbb{E} \left[ \left. \exp\left\lbrace \frac{t^2 \sigma^2 \bound^2}{2 \lambda^2} \right\rbrace \prod_{i=k - \lambda+1}^{k-1} \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace  \right\vert \siga \right],
+    \end{align}
+    \end{small}
+    where we have made use of \cref{lemma:abs_diff} in the final line. Now, applying H\"{o}lder's inequality and the induction hypothesis,
+\begin{small}
+\begin{align}
+    & \mathbb{E} \left[ \left. \exp\left\lbrace \frac{t^2 \sigma^2 \bound^2 }{2 \lambda^2} \right\rbrace \prod_{i=k - \lambda+1}^{k-1} \exp\left\lbrace\frac{t}{\lambda} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace  \right\vert \siga \right] \\
+    & \leq \mathbb{E}\left[ \left. \exp\left\lbrace \frac{t^2 \sigma^2 \bound^2}{2 \lambda} \right\rbrace \right\vert \siga \right]^\frac{1}{\lambda} \nonumber \\
+    & \quad \times \mathbb{E} \left[ \left. \prod_{i=k - \lambda+1}^{k-1} \exp\left\lbrace\frac{t}{\lambda-1} \left( \Vert \tilde r_i \Vert_2^2 - \ex\left[\Vert \tilde r_i \Vert_2^2 | \mathcal{F}_{i-1} \right] \right) \right\rbrace  \right\vert \siga \right]^\frac{ \lambda - 1}{\lambda} \\
+    & \leq \mathbb{E}\left[ \left. \exp\left\lbrace \frac{t^2 \sigma^2 \bound^2 }{2 \lambda} \right\rbrace \right\vert \siga \right]^\frac{1}{\lambda}\exp\left\lbrace \frac{t^2 \sigma^2 \bound^2 }{2(\lambda-1) } \sum_{j=1}^{\lambda-1} \frac{1}{j} \right\rbrace^\frac{ \lambda - 1}{\lambda}. \label{eqn-post-holder}
+    \end{align}
+\end{small}
+    Since $\bound$ is measurable with respect to $\siga$, we have shown our desired inequality.
+\end{proof}
+From this distribution we can easily conclude the following corollary about the consistency of $\tilde \rho_k^\lambda$.% whose proof is presented in \cref{apdx:cons-of-rho}.
+\begin{corollary}\label{cor:cons-of-rho}
+Suppose the setting of \cref{thm:convergence-of-moments} holds. Then, for any $\lambda \in \mathbb{N}$ and $\forall \delta > 0$, $\lim_{k \to \infty} \mathbb{P}( |\tilde \rho_k^\lambda - \rho_k^\lambda | > \delta) = 0$. That is, $\tilde \rho_k^\lambda$ is a consistent estimator of $\rho_k^\lambda$.
+\end{corollary}
+\begin{proof}
+    We begin by noting that
+    \begin{small}
+    \begin{align}
+        \lim_{k \to \infty} \mathbb{P}( |\tilde \rho_k^\lambda - \rho_k^\lambda | > \delta) &= \lim_{k \to \infty}\ex\left[\mathbb{I}_{|\tilde \rho_k^\lambda - \rho_k^\lambda | > \delta}\right]\\
+        &= \lim_{k \to \infty}\ex\left[\pr\left(|\tilde \rho_k^\lambda - \rho_k^\lambda | > \delta|\siga\right)\right]\label{eq:tower} \\
+        &\leq \lim_{k \to \infty}\ex \left[2e^{-\min\left\{\frac{\lambda \delta^2}{2\sigma^2\bound^2(1+\log(\lambda))},\frac{\delta}{2\omega\bound} \right\}}\right]\label{eq:bound_se}\\
+        &= \ex \left[\lim_{k \to \infty} 2e^{-\min\left\{\frac{\lambda \delta^2}{2\sigma^2\bound^2(1+\log(\lambda))},\frac{\delta}{2\omega\bound} \right\}}\right]\label{eq:dom_con}\\
+        &=0 \label{eq:conv_err}
+    \end{align}
+    \end{small}
+    Where \cref{eq:tower} comes from the tower property for conditional expectation. \cref{eq:bound_se} comes from \cref{sub-Gaussian:estimator} and \cref{def:SE}. \cref{eq:dom_con} comes from $\bound$ being a monotonically decreasing sequence implying that the term inside the expectation is dominated by $2e^{-\min\left\{\frac{\lambda \delta^2}{2\sigma^2M_0^2(1+\log(\lambda))},\frac{\delta}{2\omega M_0} \right\}}$, an integrable function. This domination by an integrable function allows us to use the dominated convergence theorem to switch the limit and the integral. \cref{eq:conv_err} then arises from \cref{thm:convergence-of-moments} and the definition of $\bound$.
+\end{proof}
+With the validity of our estimators established and the derivation of the distribution of $\tilde \rho_k^\lambda$, we are now able to derive the uncertainty set and stopping criterion.%, with proofs presented in \cref{apdx:us_ci}.
+ First, for the uncertainty set we have,
+
+\begin{corollary}\label{coll:credible-interval}
+    An uncertainty set of level $1 - \alpha$ for $\rho_k^\lambda$
+    is 
+    \begin{equation} \label{eq:credible-interval-M}
+    \tilde  \rho_k^\lambda \pm \epsilon,
+    \end{equation}
+    where,
+    \begin{small}
+    \begin{equation}
+        \epsilon = 
+        \begin{cases}
+            \sqrt{2 \log(2/\alpha)  \frac{\sigma^2 M^2_{k- \lambda}(1+\log(\lambda))}{\lambda}} & \text{if }\log(2 / \alpha) \leq \frac{\lambda \sigma^2 (1 + \log(\lambda))}{\omega^2}\\
+            \frac{2\log(2/\alpha)\omega\bound}{\lambda} & \text{if } \log(2 / \alpha) > \frac{\lambda \sigma^2 (1 + \log(\lambda))}{\omega^2}. 
+        \end{cases}
+    \end{equation}
+    \end{small} 
+\end{corollary}
+\begin{proof}
+    Using the sub-Exponential variance from \cref{sub-Gaussian:estimator}, the tail bound result from Proposition 2.9 of \cite{wainwright_2019},
+    \begin{small}
+    \begin{equation}
+      \mathbb{P}\left(\left| \tilde \rho_{k}^\lambda - \rho_{k}^\lambda \right| > \epsilon | \siga \right) \leq  2\exp\left(- \min\left(\frac{\lambda\epsilon^2}{2 \sigma^2 M^2_{k- \lambda} (1+ \log(\lambda))},\frac{\lambda \epsilon}{2 \omega \bound}\right)\right).
+    \end{equation}
+    \end{small}
+    From this tail probability it should be clear that the high probability region is controlled by the 
+    choice of $\epsilon$ thus if we choose $\epsilon$ such that it lines up with a specific quantile $\alpha$ 
+    we will have our desired confidence region.
+    \begin{small}
+    \begin{equation}
+        \alpha =  2\exp\left(- \min\left(\frac{\lambda\epsilon^2}{2 \sigma^2 M^2_{k- \lambda} (1+ \log(\lambda))},\frac{\lambda \epsilon}{2 \omega \bound}\right)\right). 
+    \end{equation}
+    \end{small}
+    Solving for $\epsilon$ and splitting the cases based on $\log(2/\alpha)$ supplies the desired result.
+\end{proof}
+
+Second for the stopping criterion we have,
+\begin{corollary}\label{corr:stopping}
+    Given $\upsilon$, $\delta_I$, $\xi_I$, $\delta_{II}$, $\xi_{II}$ as defined in point \ref{stop-cond-desc} and a sampling matrix satisfying \cref{def:JL}, then the two error types are controlled by
+    \begin{small}
+    \begin{equation} \label{eq:actual-typeI-control}
+        \begin{aligned}
+        &\bound \leq \min\left\{\frac{\lambda \upsilon^2(1 - \delta_I)^2}{2\log(1/\xi_I)\sigma^2 \bound (1+ \log(\lambda))},\frac{\lambda\upsilon(1-\delta_I)}{2\log(1/\xi_I) \omega }\right\}\\
+        &\Rightarrow \mathbb{P}\left[ \tilde \rho_{k+1}^\lambda > \upsilon, \rho_k^\lambda \leq \delta_I\upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right] < \xi_I, \text{and}
+        \end{aligned}
+        \end{equation}
+    \end{small}
+    \begin{small}
+    \begin{equation} \label{eq:actual-typeII-control}
+        \begin{aligned}
+        &\bound \leq \min\left\{\frac{\lambda \upsilon^2(\delta_{II}-1)^2}{2\log(1/\xi_{II})\sigma^2 \bound (1+ \log(\lambda))},\frac{\lambda\upsilon(\delta_{II} - 1)}{2\log(1/\xi_{II}) \omega }\right\}\\
+        &\Rightarrow \mathbb{P}\left[ \tilde \rho_{k+1}^\lambda \leq  \upsilon, \rho_k > \delta_{II} \upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right] < \xi_{II}.
+        \end{aligned}
+        \end{equation}
+    \end{small}.
+\end{corollary}
+\begin{proof}
+    First,
+    \begin{small}
+    \begin{align}
+    &\mathbb{P}\left( \tilde \rho_k^\lambda > \upsilon, \rho_k^\lambda \leq \delta_I \upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right) \notag \\
+    &\leq \mathbb{P}\left( \tilde \rho_k^\lambda - \rho_k^\lambda> \upsilon(1 - \delta_I), \rho_k^\lambda \leq \delta_I \upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right)  \\
+    & \leq \mathbb{P}\left(\tilde  \rho_k^\lambda - \rho_k^\lambda> \upsilon(1 - \delta_I) \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right)
+    \end{align}
+    \end{small}
+        Using the sub-Exponential variance from \cref{sub-Gaussian:estimator} and the tail bound result from Proposition 2.9 of \cite{wainwright_2019},
+        \begin{small}
+        \begin{align}
+            &\mathbb{P}\left(\tilde \rho_{k}^\lambda - \rho_k^\lambda > \upsilon (1-\delta_I) \right)  \notag \\
+            %& \quad \quad \leq  \exp\left(- \min\left(\frac{\lambda \upsilon^2 (1-\delta_I)^2}{2 \sigma^2 M_{k- \lambda + 1} (1+ \log(\lambda))},\frac{\lambda \upsilon (1 - \delta_I)}{2\omega \sqrt{M_k}}\right)\right)\\
+            & \quad \quad \leq  \exp\left(- \min\left(\frac{\lambda \upsilon^2 (1-\delta_I)^2}{2 \sigma^2 \bound^2 (1+ \log(\lambda))},\frac{\lambda \upsilon (1 - \delta_I)}{2\omega \bound}\right)\right),
+        \end{align}
+        \end{small} 
+         Thus, when $\bound$ satisfies \cref{eq:actual-typeI-control}, the right-hand side of the preceding inequality is bounded by $\xi_I$.
+    We can repeat this argument to show that \cref{eq:actual-typeII-control} is true.
+\end{proof}
+
+\subsection{Estimating the Uncertainty Set and Stopping Criterion}
+\cref{coll:credible-interval,corr:stopping} provide a well-controlled uncertainty set and stopping criterion, yet require knowing $\bound^2$, which is usually not available. As stated before, \cref{coll:credible-interval,corr:stopping} can be operationalized by replacing $\bound^2$ with $\tilde \iota_{k}^\lambda$. Of course, $\bound^2$ and $\tilde \iota_k^\lambda$ must coincide in some sense in order for this estimation to be valid. Indeed, by \cref{thm:convergence-of-moments}, both $\bound^2$ and $\tilde \iota_k^\lambda$ converge to zero as $k \to \infty$, which allows us to estimate $\bound^2$ with $\tilde \iota_k^\lambda$ to generate consistent estimators. However, we could also estimate $\bound^2$ by $0$ to generate consistent estimators, but these would be uninformative during finite time. Therefore, we must establish that estimating $\bound^2$ by $\tilde \iota_k^\lambda$ is also appropriate within some finite time. To do this we establish that the relative error between $\bound^2$ and $\tilde \iota_k^\lambda$ is controlled by a constant (in probability). 
+
+Accomplishing this task requires the following lemma, which gives a probability bound between $\tilde \iota_k^\lambda$ and a specific intermediate quantity. %For a proof see \cref{apdx:rel_bound}.
+\begin{lemma}\label{lem:rel-of-iota}
+    Under the conditions of \cref{thm:convergence-of-moments}, $\forall \delta > 0$  
+    \begin{small}
+    \begin{equation}
+    \begin{aligned}
+        &\pr\left(\left|\frac{\tilde \iota_k^\lambda - \frac{\sum_{i = k - \lambda +1}^k (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda}}{\bound^2}\right| > \delta\bigg| \siga\right)\\ 
+         &\leq (1+\lambda)\exp\left( - \frac{\delta^2 \lambda}{2\sigma^2\left(2 + \left(\frac{\delta^2 \lambda}{(1+ \log(\lambda))}\right)^{1/4}\right)^2 (1+\log(\lambda))}\right)
+    \end{aligned}       
+    \end{equation}
+    \end{small} 
+\end{lemma}
+\begin{proof}
+    Using the definition of $\tilde \iota_k^\lambda$ we have
+    \begin{small}
+    \begin{align}
+        &\pr\left(\left|\frac{\tilde \iota_k^\lambda - \frac{\sum_{i = k - \lambda +1}^k (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda}}{\bound^2}\right| > \delta\bigg| \siga\right)\\
+         &\quad \quad=\pr\left(\left|\sum_{i=k-\lambda + 1}^k\frac{ \|\tilde r_i\|_2^4 - (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda\bound^2} \right|> \delta \bigg| \siga\right)  \\
+        &\quad \quad \leq \pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^4 - (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda\bound^2} \right|> \delta \bigg| \siga\right) \\
+        & \quad \quad  \leq \pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda\bound} \right| \left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> \delta \bigg| \siga\right)\label{eq:whole1}.
+    \end{align}
+    \end{small}
+    Then by defining a variable, $G > 2$, to partition \cref{eq:whole1} into disjoint sets and using the definition of measure,
+    \begin{small}
+    \begin{align}
+        &\pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda\bound} \right| \left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> \delta \bigg| \siga\right) \\  
+        &\quad \quad =\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda\bound} \right| \left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> \delta , \\ 
+         &\quad \quad \quad \quad\bigcap_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|\leq G\right\} \bigg| \siga\bigg)  \notag\\
+         & \quad \quad+\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda\bound} \right| \left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> \delta , \notag\\ 
+         &\quad \quad \quad \quad\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> G\right\} \bigg| \siga\bigg)\notag\\
+         & \label{int-bound1} \leq\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda\bound} \right| > \frac{\delta}{G} \bigg| \siga \bigg)\\ &\quad \quad \quad + \pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> G\right\} \bigg| \siga\bigg)\notag.
+    \end{align}
+    \end{small}
+    From here we will present the bounds for the left and right terms of \cref{int-bound1} separately. For the left term of \cref{int-bound1} we use \cref{eq:chernoff} and have
+    \begin{small}
+    \begin{align}
+        \label{rchernoff1}\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\lambda \bound} \right| > \frac{\delta}{G}\bigg| \siga\bigg)\leq & \exp \left(\frac{t^2 \sigma^2 (1+ \log(\lambda))}{2\lambda} - \frac{\delta t}{G}\right)\\
+        &\label{rmint1}\leq \exp\left( - \frac{\delta^2 \lambda}{2G^2 \sigma^2(1+\log(\lambda))}\right), 
+    \end{align}
+    \end{small}
+    where \cref{rmint1} comes from minimizing \cref{rchernoff1} in terms of $t$. We next address the right side of \cref{int-bound1} for which we have
+    \begin{small}
+    \begin{align}
+        &\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 + \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> G\right\} \bigg| \siga\bigg)  \\
+         &\quad \quad  =\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}] + 2 \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> G \right\}\bigg| \siga\bigg)\\
+        &\label{bounddef1}\quad \quad \leq \pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right| + 2> G\right\} \bigg| \siga\bigg)  \\
+        %&\quad \quad =\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left| \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}] \right|> G - 2\bound^2 \right\}\bigg| \siga\bigg)\\
+        & \quad \quad \leq \sum_{i=k-\lambda + 1}^k\pr\bigg(\left|\frac{ \|\tilde r_i\|_2^2 - \ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}]}{\bound}\right|> G - 2 \bigg| \siga\bigg)\\
+        &\label{lchernoff1} \quad \quad \leq \lambda \exp \left(\frac{t^2\sigma^2 }{2} - t\left(G - 2\right)\right)\\
+        & \label{mincher1} \quad \quad \leq \lambda \exp\left( -\frac{\left(G - 2\right)^2}{2\sigma^2} \right),
+    \end{align}
+\end{small}
+    where \cref{bounddef1} comes from \cref{rtoM},
+    \cref{lchernoff1} comes from the \cref{eq:chernoff}, and \cref{mincher1} comes from minimizing \cref{lchernoff1} in terms of $t$. Putting both parts together gives us,
+    \begin{small}
+    \begin{align}
+        &\pr\left(\left|\frac{\tilde \iota_k^\lambda - \iota_k^\lambda}{\bound^2}\right| > \delta\bigg| \siga\right) \\
+        &\quad \quad\leq \inf_{G > 2} \exp\left( - \frac{\delta^2 \lambda}{2G^2 \sigma^2(1+\log(\lambda))}\right) + \lambda \exp\left( -\frac{\left(G - 2\right)^2}{2\sigma^2} \right). \label{final-rate-iota1}
+    \end{align}       
+    \end{small}
+    We can then observe that when $G \geq 2 + \left(\frac{\delta^2 \lambda}{(1+ \log(\lambda))}\right)^{1/4} $ it is the case that
+    \begin{equation}
+        \exp\left( - \frac{\delta^2 \lambda}{2G^2\sigma^2 (1+\log(\lambda))}\right) \geq \exp\left( -\frac{\left(G - 2\right)^2}{2\sigma^2} \right). 
+    \end{equation}
+    Thus, if we let $Y = 2 + \left(\frac{\delta^2 \lambda}{(1+ \log(\lambda))}\right)^{1/4}$ we can upper bound the right-hand side of \cref{final-rate-iota1} in the following manner,
+    \begin{small}
+    \begin{align}
+        &\inf_{G > 2} \exp\left( - \frac{\delta^2 \lambda}{2G^2 \sigma^2 (1+\log(\lambda))}\right) +\lambda \exp\left( -\frac{\left(G - 2\bound^2\right)^2}{2\sigma^2} \right)\\
+        &\leq \inf_{G > Y} (1+\lambda)\exp\left( - \frac{\delta^2 \lambda}{2G^2\sigma^2  (1+\log(\lambda))}\right)\\%\label{secondary-iota-bound}\\
+        &\leq (1+\lambda)\exp\left( - \frac{\delta^2 \lambda}{2\sigma^2\left(2 + \left(\frac{\delta^2 \lambda}{(1+ \log(\lambda))}\right)^{1/4}\right)^2 (1+\log(\lambda))}\right).
+    \end{align}
+    \end{small}
+\end{proof}
+
+We now present our bound on the relative error between $\tilde \iota_k^\lambda$ and $\bound^2$.
+
+\begin{theorem} \label{lemm:relative-error-M-iota}
+    Under the conditions of \cref{thm:convergence-of-moments}, for $\delta > 0$, $\bound^2$ as described in \cref{sub-Gaussian:estimator},
+    \begin{small} 
+    \begin{equation}
+    \begin{aligned}
+    &\mathbb{P}\left( \left| \frac{\bound^2 - \tilde \iota_k^\lambda}{\bound^2}\right| > 1 + \delta, \bound^2 \neq 0  \bigg| \siga \right)\\ 
+    &\leq (1+\lambda) \exp\left( - \frac{\delta^2\lambda}{2\sigma^2\left(2+ \left(\frac{\delta^2 \lambda}{1+\log(\lambda)}\right)^{1/4}\right)^2 (1+\log(\lambda))}\right).
+    \end{aligned}
+    \end{equation}
+    \end{small}
+\end{theorem}
+\begin{proof}
+First,
+\begin{small}
+\begin{align}
+    \left| \frac{\bound^2 - \tilde \iota_k^\lambda}{\bound^2}\right| &
+    \leq \left| \frac{\bound^2 - \frac{\sum_{i = k - \lambda +1}^k (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda}}{\bound^2}\right| 
+    +  \left| \frac{\frac{\sum_{i = k - \lambda +1}^k (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda} - \tilde \iota_k^\lambda}{ \bound^2} \right| \\
+    &\leq 1 
+    + \left| \frac{\frac{\sum_{i = k - \lambda +1}^k (\ex[\|\tilde r_i \|_2^2 | \mathcal{F}_{i-1}])^2}{\lambda} - \tilde \iota_k^\lambda}{\bound^2} \right|.\label{fact-bound1} 
+\end{align}
+\end{small}
+We now apply the bound in \cref{lem:rel-of-iota} to conclude.
+\end{proof}
+
+Owing to \cref{lemm:relative-error-M-iota}, the relative error between $\tilde \iota_k^\lambda$ and $\bound^2$ is reasonably well controlled for practical purposes. As a result,  we can use $\tilde \iota_k^\lambda$ as a plug-in estimator for $\bound^2$ for the uncertainty set, \cref{eq:credible-interval-M}, to produce the estimated uncertainty set suggested in Line \ref{Credible-Interval} of \cref{algo:Adaptive-window}; and we do the same for the stopping condition controls in \cref{eq:actual-typeI-control,eq:actual-typeII-control} to produce the estimated stopping criterion in Line \ref{stopping-condition} of \cref{algo:Adaptive-window}.

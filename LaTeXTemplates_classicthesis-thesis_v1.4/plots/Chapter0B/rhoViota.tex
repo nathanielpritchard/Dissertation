@@ -1,0 +1,45 @@
+\begin{tikzpicture}
+    \begin{axis}[
+      axis y line*=left,
+      xlabel={Iteration},
+      xlabel near ticks,
+      ylabel={Value},
+      ylabel near ticks,
+      height = .19 \textheight,
+      width = .4 \textwidth,
+      every axis plot/.append style={ultra thick},
+      ymode = log,
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},
+      label style={font=\tiny},
+      tick label style={font=\tiny}
+    ]
+      \addplot[orange] table[x = Iteration, y = obs_res, col sep=comma, mark = none]{\tpath/iotarho.csv}; 
+      \label{plot_1_y1}
+    \end{axis}
+    \begin{axis}[
+      hide x axis,
+      hide y axis,
+      %axis y line*=right,
+      %ylabel={$|\tilde \iota_k^\lambda - \iota_k^\lambda|$},
+      %ylabel near ticks,
+      %y label/.append style={rotate=180},
+      every axis plot/.append style={ultra thick},
+      ymode = log,
+      height = .19 \textheight,
+      width = .4 \textwidth,
+      title = {Comparison between $|\hat \rho_k^\lambda -  \rho_k^\lambda|$ and $\rho_k^\lambda$},
+      legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = .25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny}
+    ]
+      \addplot[black, dashed] table [x = Iteration, y = rho, col sep=comma, mark = none]{\tpath/iotarho.csv};
+      \label{plot_1_y2};
+        \addlegendimage{/pgfplots/refstyle=plot_1_y1}\addlegendentry{$ \rho_k^\lambda$};
+        \addlegendimage{/pgfplots/refstyle=plot_1_y2}\addlegendentry{ Max AE};
+    \end{axis}
+   
+  \end{tikzpicture}

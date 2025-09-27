@@ -1,0 +1,73 @@
+\chapter{Large-Scale Least Squares}\label{ch:LSLS}
+\section{Methods on the Least Squares problem and classical solving techniques}
+A key point in \cref{ch:LogReg} is that fitting Logistic Regression models requires solving least-squares problems, where given a matrix $A \in \real^{m \times n}$ and constant vector $b \in \real^m$ we wish to solve
+\begin{align}
+\min_\be \| A\be-b\|_D^2 &= \min_{\be} (A{\be}-b)^{\top} D (A{\be}-b) \label{ch3:eq:ls} \\
+&\Leftrightarrow A^\top DA{\be} = A^\top D b, \label{ch3:eq:ne}
+\end{align}
+where $D$ is a positive semi-definite matrix.
+
+The classical manner of fitting these regression models is to solve \cref{ch3:eq:ne} using the skinny $QR$ decomposition of the matrix $AD^{1/2}$. Specifically if $Q \in \real^{m \times n}$ is an orthogonal matrix spanning the column space of 
+$AD^{1/2}$ and $R \in \real^{n \times n}$ is upper triangular then $AD^{1/2}=QR$ and we can solve \cref{chr:eq:ne} by
+\begin{align}
+A^\top &DA\be = A^\top D b\\
+&\Leftrightarrow R^\top Q^\top Q R\be = R^\top Q^\top D^{1/2} b\\
+&\Leftrightarrow Q R\be = D^{1/2} b\\
+&\Leftrightarrow \be = R^{-1} Q^\top D^{1/2} b
+\end{align}
+this can be done highly efficiently when the matrix can be fit into memory; however, when the matrix cannot be fit into memory this problem becomes far more complicated. To understand the complications of large-scale least squares we present a useful spaghetti analogy in the following section.
+
+\section{Spaghetti for Camp Randall}
+
+Superficially, the challenge of Large-Scale least squares seems like a challenge of number crunching, i.e. a problem that can be overcome with simply more computing power. While there is some truth to this, in reality the challenge of large-scale least squares is one of data movement. To see this, we present the following simple analogy of making spaghetti in a small apartment kitchen for various groups of people.
+
+\paragraph{Spaghetti for Two: Standard Least Squares}
+\begin{figure}[H]
+\centering
+   \begin{tikzpicture}
+        \node[inner sep=0pt] (Kitchen) at (0,0)
+            {\includegraphics[width=.25\textwidth]{./gfx/small_kitchen.jpeg}};
+        \node at (2,0)  {\large $+$};
+        \node[inner sep = 0pt] (pasta) at (4,0) {\includegraphics[width=.25\textwidth]{./gfx/pasta.jpeg}};
+        \node at (6,0)  {\large $=$};
+        \node at (8,0) (couple) {\includegraphics[width=.25\textwidth]{./gfx/DateNight.jpeg}};
+    \end{tikzpicture}
+ \end{figure}
+In the first scenario, image you are working in a small kitchen cooking a simple spaghetti meal for you and your partner. In this scenario, no thought has to go into making the spaghetti as you have counter space to store the box of spaghetti and the jar of sauce, and you have more then enough burners to boil the water to make the pasta. This means that to make the spaghetti all you have to worry about is timing the cooking process of the noodles and adding the appropriate amount of sauce.  In a similar way, when your computer solves a small least squares problem everything can fit into main memory, the counter top, and all the CPU has to worry about is doing the QR factorization to solve the problem. Unsurprisingly, when you have more than enough computational resources solving the problem is easy.
+
+\paragraph{Spaghetti for Camp Randall: Large Least Squares}
+\begin{figure}[H]
+\centering
+   \begin{tikzpicture}
+        \node[inner sep=0pt] (Kitchen) at (0,0)
+            {\includegraphics[width=.25\textwidth]{./gfx/small_kitchen.jpeg}};
+        \node at (2,0)  {\large $+$};
+        \node[inner sep = 0pt] (pasta) at (4,0) {\includegraphics[width=.25\textwidth]{./gfx/pasta.jpeg}};
+        \node at (6,0)  {\large $=$};
+        \node at (8,0) (couple) {\includegraphics[width=.25\textwidth]{./gfx/CampRandall.jpeg}};
+    \end{tikzpicture}
+ \end{figure}
+When we instead try to work under the same constraints, but instead cook the spaghetti for the 80,000 people at Camp Randall Stadium, the problem becomes substantially more complex. To start, cooking all the pasta will take longer, and while time consuming, this timing issue can be mitigated by buying more pots and hot plates and cooking more spaghetti at once. What becomes the real problem is space required to store the large amount of pasta that must be cooked. This space requirement is so large that it is no longer possible to store all the spaghetti at your apartment. Instead, you have to store the materials in a storage locker and bring the spaghetti and sauce to your apartment when space opens up. Moving these materials can be done in several different ways. One approach would requires that you move as many of your supplies as you can fit into your apartment, which results in a lot of trips to and from the storage locker, but also requires that you carefully unload the supplies so that they all fit in your apartment, which is extremely time consuming. Additionally, by fitting as much as possible into your apartment, it becomes even more difficult to actually make the spaghetti because of restricted movement. This type of approach is essentially what your computer attempts to do when using classical least squares solvers in the large-scale setting. An alternate approach to handling the transportation of the supplies is to fill up your car on each trip and cook only the supplies that fit in your car. This has the key advantage of reducing the amount of time you are spending unloading the materials because you apartment has far more space than your car and additionally makes it easier to move because your space is not restricted by the overwhelming amount of supplies in the apartment. These factors allow you to cook the spaghetti at maximum efficiency because you are spending minimal time on non-cooking related actions. The approach of managing movement of supplies is essentially the approach utilized by the large-scale least squares solvers that we will discuss in the remainder of this work. Importantly, quality of these solvers data movement acceleration is problem dependent according to two archetypes of least squares problem that we layout in the next section. 
+
+\section{Scaling Archetypes}
+
+\subsection{The Snake}
+When thinking about large-scale least squares problems there are two main types of scales that one can consider, which we can think about using the physical imagery of snakes and whales. Snake problems are those that have many observations (millions to billions), but a small number of covariates (hundreds or thousands). The small number of covariates in these problems means that the $R \in \mathbb{R}^{m \times n}$ matrix from a QR decomposition of these systems is still small. As such there are a lot of techniques that can efficiently solve these types of systems, one of particular interest is known as Gentleman's algorithm\cite{MillerGentl}, which we now present.
+
+\subsubsection{Gentleman's Algorithm}
+\begin{figure}[H]
+	\centering
+	\input{./tikz/Chapter02/gent.tex}
+	\caption{Visual display of Gentleman's algorithm. The red matrix is placed in long term storage, while the upper triangular matrix and $Tab$ vector are held in main memory.}
+	\label{fig:Gent}
+\end{figure}
+Gentleman's algorithm leverages the fact when solving a least squares problem, only storage of $R$ and the vector $Tab = Q^\top b$, both of which can be updated without the explicit formation of $Q$. The algorithm starts by forming an $R$ matrix  by performing QR on the first $n$ rows of $A$ and first $n$ entries of $b$. This results in an $n+1 \times n+1$ matrix with the last column being the $Tab$ vector. Once this first $QR$ has been performed, the algorithm pulls row blocks of $A$ and $b$ from long term storage and appends them to the bottom of the upper triangular matrix as can be seen in frames 2 and 3. Then householder reflections to "fold" the information from the row blocks into the $R$ matrix and $Tab$ vector. The streaming design has allowed this method to be extremely effective for large-scale least squares systems and is currently the method used in the large-scale least squares/GLM package BigLM \cite{lumleyBigLM}. Unfortunately, $R$ when the column dimension is big enough that $R$ can no longer be fit into memory, this is the second archetype of large-scale least squares problems, which we refer to as whale sized problems, and for which Gentleman's is ineffective.
+
+\subsection{The Whale}
+The other archetype of large-scale least squares problem is whale type, where the number of rows is similar to that of a snake (millions to billions) and a large number of covariates (tens of thousands to millions). At this scale, the $R$ matrix can no longer be fit into memory leading to substantial slowdowns because of the need to stream both $A$ and $R$ out of long-term storage. For this reason, typically the only hope for solving these problems is to get a bigger computer. Another possibility would be to find an approach that is able to solve the problem using column blocks of the matrix. A recent approach that attempts to accomplish this is known as Iterative Right Random Sketching. The general ideal of random sketching is the topic of the next chapter.
+
+
+
+%When the least squares problem cannot not be fit into memory because $m$ is very large and $n$ is fairly small, visually think of a snake shaped matrix, an iterative QR technique can be performed. This technique stores only the $R$ matrix and brings in row blocks of the matrix and using either Householder Reflections or Givens rotations to mix the information of the block into the $R$ matrix (See Figure for details). Because the iterative QR approach does not read in the entire matrix at once, the method is able to limit the memory load and generate a solution on really large scale problems relatively quickly. Where these methods begin to struggle is when $m$ and $n$ are both large, think of a whale shaped matrix. At this scale $R$ may not be able to fit into memory and all advantages of the iterative approach are lost.
+
+

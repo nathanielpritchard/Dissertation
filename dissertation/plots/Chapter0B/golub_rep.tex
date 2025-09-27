@@ -1,0 +1,56 @@
+\usepgfplotslibrary{fillbetween}
+\begin{tikzpicture}
+    \begin{axis}[
+        xmode = log, 
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Iteration},
+        ylabel = {Norm Squared},
+        title = {Golub ($\eta = 1$)},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny},
+      legend style = {font = \tiny},
+      ]
+        \addplot[black] table[x = Iteration, y = min_up, col sep=comma, mark = none, tick style = {thin}]{\tpath/golubrepinside1.csv}; 
+        \addplot[black] table [x = Iteration, y = max_low, col sep=comma, mark = none]{\tpath/golubrepinside1.csv};
+        %\addplot[green!60!black, only marks, mark = square*, mark size = .3] table [x = Iteration, y = max, col sep=comma]{\tpath/golubrepinside.csv};
+        \addplot[red, only marks, mark = square*, mark size = .5] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepoutside1.csv};
+        %\addplot[green!60!black, only marks, mark size = .3] table [x = Iteration, y = min, col sep=comma]{\tpath/golubrepinside.csv};
+        \addplot[name path=max,green!60!black, mark = square*, mark size = .2] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepinside1.csv};
+        \addplot[name path=min,green!60!black, mark = square*,mark size = .2] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepinside1.csv};
+        \addplot[green!60!black] fill between[of=min and max];
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        xmode = log, 
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Iteration},
+        ylabel = {Norm Squared},
+        title = {Golub ($\eta = 13$)},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny}]
+        \addplot[black] table[x = Iteration, y = min_up, col sep=comma, mark = none]{\tpath/golubrepinside1_eta.csv}; 
+        \addplot[black] table [x = Iteration, y = max_low, col sep=comma, mark = none]{\tpath/golubrepinside1_eta.csv};
+        %\addplot[green!60!black, only marks,mark = square*,mark size = .3] table [x = it, y = max, col sep=comma]{\tpath/golubrepinsideeta.csv};
+        \addplot[red, only marks,mark = square*, mark size = .5] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepoutside1_eta.csv};
+        %\addplot[green!60!black, only marks, mark size = .3] table [x = it, y = min, col sep=comma]{\tpath/golubrepinsideeta.csv};
+        \addplot[name path=max,green!60!black, mark = square*, mark size = .2] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepinside1_eta.csv};
+        \addplot[name path=min,green!60!black, mark = square*,mark size = .2] table [x = Iteration, y = rho, col sep=comma]{\tpath/golubrepinside1_eta.csv};
+        \addplot[green!60!black] fill between[of=min and max]; 
+        
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+    \end{axis}
+\end{tikzpicture}

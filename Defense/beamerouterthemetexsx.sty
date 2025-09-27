@@ -1,0 +1,85 @@
+\mode<all>
+
+% Frame title
+%\defbeamertemplate*{frametitle}{texsx}[1][]
+%{
+%  \begin{beamercolorbox}[wd=\paperwidth,ht=1.2cm]{frametitle} 
+%  \begin{tikzpicture}
+%  %\useasboundingbox[fill=white](0,0) rectangle(\the\paperwidth,1.2);
+%  \shade[left color=navyblue, right color = myyellow] (0,0) rectangle (\the\paperwidth,1.2);
+%  %\fill[myyellow] (0,0) rectangle(2.95,1.2);
+%  %\fill[navyblue] (3.05,0) rectangle(\the\paperwidth,1.2);
+%   \ifx\insertframesubtitle\@empty%
+%      {\node[anchor=west, white,font=\large] at (.5,0.61){\insertframetitle};}
+%      \else%
+%      {\node[anchor= west, white,font=\large] at (.5,0.81){\insertframetitle};%
+%       \node[anchor= west, white,font=\small] at (.5,0.41){\insertframesubtitle};}%
+%      \fi
+%  \end{tikzpicture}
+%  \end{beamercolorbox}
+%}
+\setbeamertemplate{title page}{}
+
+% same thing with the frame titles
+\setbeamertemplate{frametitle}{}
+
+\setbeamertemplate{background}{
+  % deal with progress bar stuff
+	% (calculate where it should go)
+	\progressbar@tmpcounta=\insertframenumber
+	\progressbar@tmpcountb=\inserttotalframenumber
+	\progressbar@tmpdim=\progressbar@pbwidth
+	\divide\progressbar@tmpdim by 100
+	\multiply\progressbar@tmpdim by \progressbar@tmpcounta
+	\divide\progressbar@tmpdim by \progressbar@tmpcountb
+	\multiply\progressbar@tmpdim by 100
+  \begin{tikzpicture}
+    \useasboundingbox (0,0) rectangle(\the\paperwidth,\the\paperheight);
+    % the background
+		\fill[color=mywhite] (0,0) rectangle(\the\paperwidth,\the\paperheight);
+    \ifnum\thepage=1\relax
+			% the title page
+			% draw the fills
+			\fill[color=navyblue] (0, 4cm) rectangle(\slidewidth,\slideheight);
+      \node[anchor=south,text width=\slidewidth-1cm,inner xsep=0.5cm] at (0.5\slidewidth,4cm) {\color{mywhite}\Huge\textbf{\inserttitle}};
+			\node[anchor=north east,text width=\slidewidth-1cm,align=right] at (\slidewidth-0.4cm,4cm) {\tiny\insertsubtitle};
+			\node[above] at(0.5\slidewidth,2.3cm) {\tiny by};
+			\node at (0.5\slidewidth,2cm) {\LARGE\insertauthor};
+      \node[anchor=south east] at(\slidewidth,0cm) {\color{gray}\tiny\insertdate};
+    \else
+    	\fill[color=navyblue] (0, \slideheight-1.1cm) rectangle(\slidewidth,\slideheight);
+
+    	\node[anchor=north,text width=\slidewidth-1cm,inner xsep=0.5cm,inner ysep=0.25cm] at (0.5\slidewidth,\slideheight) {\color{mywhite}\huge\textbf{\insertframetitle}};
+    	\ifnum \value{showProgressBar}>0\relax
+    		\draw[fill=gray,draw=none] (0cm,0cm) rectangle(\slidewidth,0.25cm);
+    		\draw[fill=navyblue,draw=none] (0cm,0cm) rectangle(\progressbar@tmpdim,0.25cm);
+    		\node[anchor=south west] at(0cm,0.25cm) {\color{gray}\tiny\vphantom{lp}\insertsection};
+    		\ifnum \value{showSlideNumbers}>0\relax%
+					% if slide totals are active
+				\ifnum \value{showSlideTotal}>0\relax
+   		    		\node[anchor=south east] at(\slidewidth,0.25cm) {\color{gray}\tiny\insertframenumber/\inserttotalframenumber};
+     	     	\else 
+      	    		\node[anchor=south east] at(\slidewidth,0.25cm) {\color{gray}\tiny\insertframenumber};
+       		 	\fi
+    		\fi
+  		\else
+  			\node[anchor=south west] at(0cm,0cm) {\color{gray}\tiny\vphantom{lp}\insertsection};
+ 			\ifnum \value{showSlideNumbers}>0\relax%
+					% if slide totals are active
+					\ifnum \value{showSlideTotal}>0\relax%
+						% draw both slide number and slide total
+						\node[anchor=south east] at(\slidewidth,0cm) {\color{gray}\tiny\insertframenumber/\inserttotalframenumber};
+					\else
+						% slide totals aren't active, don't draw them
+						\node[anchor=south east] at(\slidewidth,0cm) {\color{gray}\tiny\insertframenumber};
+					\fi
+			\fi
+		\fi
+	\fi
+  \end{tikzpicture}
+}
+
+\setbeamertemplate{blocks}[rounded][shadow=true]
+\setbeamercolor{block title}{bg=myyellow,fg=navyblue}
+\setbeamercolor{block body}{bg=myyellow!10}
+\mode<all>

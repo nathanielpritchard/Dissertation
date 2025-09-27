@@ -1,0 +1,81 @@
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .3 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Columns},
+        ylabel = {Norm of Gradient},
+        legend pos = {south east},
+        legend columns = 4,
+        legend style = {font = \tiny},
+        title = {Gradient},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = columns, y = grad_ex, col sep=comma, mark = none]{./csvs/Chapter07/scaling_sm.csv}; 
+        \addplot[mygreen] table [x = columns, y = grad_cd, col sep=comma, mark =none]{./csvs/Chapter07/scaling_sm.csv};
+         \legend{Exact, Inexact}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[%ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .3 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Columns},
+        ylabel = {Iterations},
+        legend pos = {south east},
+        legend columns = 4,
+        legend style = {font = \tiny},
+        title = {Iterations},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = columns, y = it_ex, col sep=comma, mark = none]{./csvs/Chapter07/scaling_sm.csv}; 
+        \addplot[mygreen] table [x = columns, y = it_cd, col sep=comma, mark =none]{./csvs/Chapter07/scaling_sm.csv};        
+        \legend{Exact, Inexact}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    %\pgfplotsset{every axis legend/.append style={
+     %       at={(1000,1)},
+      %      anchor=north west}}
+    \begin{axis}[%ymode = log, 
+        %xmode = log, 
+        every axis plot/.append style={ultra thick},
+        major grid style = {lightgray},
+        height = .3 \textheight,
+        width = .45 \textwidth,
+        xlabel = {Columns},
+        ylabel = {Time (Seconds)},
+        legend pos = {south east},
+        legend columns = 2,
+        legend style = {font = \tiny},
+        title = {Time},
+        label style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .25cm},
+        scaled x ticks=false,
+        tick label style={font=\tiny},
+        title style={font=\tiny}]
+        \addplot[myred] table[x = columns, y = time_ex, col sep=comma, mark = none]{./csvs/Chapter07/scaling_sm.csv}; 
+        \addplot[mygreen] table [x = columns, y = time_cd, col sep=comma, mark =none]{./csvs/Chapter07/scaling_sm.csv};
+        \legend{Exact, Inexact}
+    \end{axis}
+\end{tikzpicture}

@@ -1,0 +1,55 @@
+\begin{tikzpicture}.
+    \begin{axis}[
+        xmode = log, 
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Iteration},
+        ylabel = {Norm Squared},
+        title = {Golub ($\theta = 1$)},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny},
+      legend style = {font = \tiny},
+      ]
+        
+        \addplot[green!60!black, only marks, mark = square*, mark size = .3] table [x = it, y = max, col sep=comma]{./csvs/Chapter05/golubrepinside.csv};
+        \addplot[red, only marks, mark = square*, mark size = .5] table [x = it, y = Meand, col sep=comma]{./csvs/Chapter05/golubrepoutside.csv};
+        \addplot[name path=max,green!60!black, mark = square*, mark size = .2] table [x = it, y = max, col sep=comma]{./csvs/Chapter05/golubrepinside.csv};
+        \addplot[name path=min,green!60!black, mark = square*,mark size = .2] table [x = it, y = min, col sep=comma]{./csvs/Chapter05/golubrepinside.csv};
+        \addplot[green!60!black] fill between[of=min and max];
+        \addplot[black] table[x = it, y = up, col sep=comma, mark = none, tick style = {thin}]{./csvs/Chapter05/golubrepinside.csv}; 
+        \addplot[black] table [x = it, y = low, col sep=comma, mark = none]{./csvs/Chapter05/golubrepinside.csv}; 
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+    \end{axis}
+\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{axis}[
+        xmode = log, 
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Iteration},
+        ylabel = {Norm Squared},
+        title = {Golub ($\theta = 4$)},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny}]
+        
+        \addplot[green!60!black, only marks,mark = square*,mark size = .3] table [x = it, y = max, col sep=comma]{./csvs/Chapter05/golubrepinsideeta.csv};
+        \addplot[red, only marks,mark = square*, mark size = .5] table [x = it, y = Meand, col sep=comma]{./csvs/Chapter05/golubrepoutsideeta.csv};
+        \addplot[name path=max,green!60!black, mark = square*, mark size = .2] table [x = it, y = max, col sep=comma]{./csvs/Chapter05/golubrepinsideeta.csv};
+        \addplot[name path=min,green!60!black,  mark = square*, mark size = .2] table [x = it, y = min, col sep=comma]{./csvs/Chapter05/golubrepinsideeta.csv};
+        \addplot[green!60!black] fill between[of=min and max]; 
+        \addplot[black] table[x = it, y = up, col sep=comma, mark = none]{./csvs/Chapter05/golubrepinsideeta.csv}; 
+        \addplot[black] table [x = it, y = low, col sep=comma, mark = none]{./csvs/Chapter05/golubrepinsideeta.csv}; 
+        
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+    \end{axis}
+\end{tikzpicture}

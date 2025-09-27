@@ -1,0 +1,76 @@
+\begin{tikzpicture}
+    \begin{axis}[
+        width = .48 \textwidth,
+        height = .5 \textheight,
+        %symbolic x coords=,
+        xtick={1,2},
+        xticklabels={Exact, Inexact},
+        %enlarge x limits={abs=2cm},
+        xlabel = {Method},
+        ylabel = {Runtime (seconds)},
+        title = {Runtimes for 100,000 by 10,000},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      axis lines = left,
+             xtick pos=bottom,
+	ytick pos=left,
+		xtick align = outside,
+	ytick align = outside,
+      ylabel style = {yshift = 0cm},
+      xlabel style = {yshift = .0cm},  
+        xmin = 0,
+        xmax = 3,
+        ymin = 0,
+      tick label style={font=\tiny}, 
+        bar width = 30pt]
+        \addplot[ybar,  fill = myred] coordinates {
+            (1, 6233.96)
+
+        };
+        \addplot[ybar, fill = mynavy] coordinates {
+            (2, 2041.87)
+        };
+          \end{axis}
+\end{tikzpicture}
+\uncover<2->{
+\begin{tikzpicture}
+    \begin{axis}[
+        width = .48 \textwidth,
+        height = .5 \textheight,
+        xmin = 0,
+        xmax = 3,
+        ymin = 0,
+        axis lines = left,
+        xtick pos=bottom,
+	ytick pos=left,
+		xtick align = outside,
+	ytick align = outside,
+        %symbolic x coords={Exact, Inexact},
+        xtick={1,2},
+        xticklabels={Exact, Inexact},
+        scaled y ticks = false,
+        %enlarge x limits={abs=2cm},
+        xlabel = {Method},
+        ylabel = {Runtime (seconds)},
+        title = {Runtimes for 100,000 by 22,000},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = 0 cm,
+      /pgf/number format/fixed,
+        /pgf/number format/precision=7
+      },
+      xlabel style = {yshift = 0cm},  
+      tick label style={font=\tiny}, 
+        bar width = 30pt]
+        \addplot[ybar,  fill = myred] coordinates {
+            (1, 90185.151)
+
+        };
+        \addplot[ybar, fill = mynavy] coordinates {
+            (2, 934.52)
+        };
+          \end{axis}
+\end{tikzpicture}
+}

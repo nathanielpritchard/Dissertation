@@ -1,0 +1,169 @@
+% Appendix A
+
+\chapter{Miscellaneous Proofs for IRRS tracking}
+Here we present a set of miscellaneous proofs, that we excluded from the main document owing to their similarity to other proofs.
+\section{Commutation of Projection Matrices}
+We begin by proving that when one orthogonal projection matrix projections onto a space that is a subset of the space projected onto by a second orthogonal projection matrix, the matrices commute. This allows for us to make the conclusion in \cref{res:orthUpdate}.
+\begin{lemma}\label{lemm:commuteproj}
+    If $\mathcal{P}_A$ is an orthogonal projection matrix onto the range of $A$ and $\mathcal{P}_{AB}$ is an orthogonal projection matrix onto the range of $AB$, then it is the case
+    \begin{equation}
+        \mathcal{P}_A \mathcal{P}_{AB} = \mathcal{P}_{AB}\mathcal{P}_A.
+    \end{equation}
+\end{lemma}
+\begin{proof}
+We begin by noting that from the properties of orthogonal matrices we have 
+    \begin{equation}
+        \mathcal{P}_{AB} = \mathcal{P}_A\mathcal{P}_{AB}. \label{project:prop}
+    \end{equation}
+    \begin{equation}
+        \mathcal{P}_{AB} = \mathcal{P}_{AB}^\top = (\mathcal{P}_A  \mathcal{P}_{AB})^\top = \mathcal{P}_{AB}^\top \mathcal{P}_A^\top  =  \mathcal{P}_{AB} \mathcal{P}_{A}, \label{symmetry}
+    \end{equation} 
+    where the second equality comes from \cref{project:prop} and the second to last equality comes from the symmetry of orthogonal projection matrices. Combining \cref{project:prop,symmetry} we get 
+    \begin{equation}
+        \mathcal{P}_A\mathcal{P}_{AB} = \mathcal{P}_{AB} = \mathcal{P}_{AB} \mathcal{P}_{A}. 
+    \end{equation}
+
+\end{proof}
+\section{Relative error bound for $\iota_k^\lambda$}
+Here we define the relative error bound to be used in the proof of \cref{lemm:relative-error-M-iota}, which is simply a relative error version of \cref{thm:cons-of-iota}. We present the exact derivation of this bound in the following lemma.
+
+\begin{lemma}\label{lem:rel-of-iota}
+    Under the conditions of \cref{thm:convergence-of-moments}, we have for $\epsilon >0$
+    \begin{equation}
+    \begin{aligned}
+        &\pr \left(\frac{\left|\tilde \iota_k^\lambda - \iota_k^\lambda\right|}{\bound^4} > \epsilon \bigg| \siga \right)\\ 
+        %&\quad \quad \leq \inf_{G > 2} \exp\left( - \frac{\epsilon^2 Cp\lambda}{2G^2 \bound^4 (1+\log(\lambda))}\right)\notag\\  &
+         %\quad \quad \quad \quad \quad \quad+\lambda \exp\left( -\frac{Cp\left(G - 2\bound^2\right)^2}{2\bound^4} \right). \notag
+         &\leq  2(1+\lambda)\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2(2 + \sqrt{\epsilon \lambda})^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2(2 + \sqrt{\epsilon \lambda})\omega}\right)\right)
+    \end{aligned}       
+    \end{equation} 
+\end{lemma}
+
+\begin{proof}
+    Using the definitions of $\iota_k^\lambda$ and $\tilde \iota_k^\lambda$ we have
+    \begin{align}
+        &\pr\left(\left|\frac{\tilde \iota_k^\lambda - \iota_k^\lambda}{\bound^4}\right| > \epsilon\bigg| \siga\right)\\
+         &\quad \quad=\pr\left(\left|\sum_{i=k-\lambda + 1}^k\frac{ \|\tilde g_i\|_2^4 - \|g_i\|_2^4}{\lambda\bound^4} \right|> \epsilon \bigg| \siga\right)  \\
+        &\quad \quad \leq \pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^4 - \|g_i\|_2^4}{\lambda\bound^4} \right|> \epsilon \bigg| \siga\right) \\
+        & \quad \quad  \leq \pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda\bound^2} \right| \left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> \epsilon \bigg| \siga\right)\label{eq:whole1}.
+    \end{align}
+    Then by defining a variable, $G > 2$, to partition \cref{eq:whole1} into disjoint sets and using the definition of measure,
+    \begin{align}
+        &\pr\left(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda\bound^2} \right| \left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> \epsilon \bigg| \siga\right) \\  
+        &\quad \quad =\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda\bound^2} \right| \left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> \epsilon , \\ 
+         &\quad \quad \quad \quad\bigcap_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|\leq G\right\} \bigg| \siga\bigg)  \notag\\
+         & \quad \quad+\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda\bound^2} \right| \left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> \epsilon , \notag\\ 
+         &\quad \quad \quad \quad\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> G\right\} \bigg| \siga\bigg)\notag\\
+         & \label{int-bound1} \leq\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda\bound^2} \right| > \frac{\epsilon}{G} \bigg| \siga \bigg)\\ &\quad \quad \quad + \pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> G\right\} \bigg| \siga\bigg)\notag.
+    \end{align}
+    From here we will present the bounds for the left and right terms of \cref{int-bound1} separately. For the left term of \cref{int-bound1} we use \cref{chernoff-bound} and have
+
+    \begin{align}
+        \label{rchernoff1}\pr\bigg(\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda \bound^2} \right| > \frac{\epsilon}{G}\bigg| \siga\bigg)\leq & 2\exp \left(\frac{t^2  (1+ \log(\lambda))}{2Cp\lambda} - \frac{\epsilon t}{G}\right),
+    \end{align}
+    This bound only holds when $0 \leq t \leq \frac{\lambda}{\omega}$. It is first important to note in the unconstrained case the global minimizer of this function occurs at $t = \frac{\epsilon Cp\lambda}{G(1+\log(\lambda))}$. However, since we have a constraint there are two cases we must consider. For the first case we have $\frac{\epsilon Cp\lambda}{G(1+\log(\lambda))} < \frac{\lambda}{\omega}$, and we get the Chernoff bound to be
+    \begin{equation}
+        \label{rmint1}2\exp\left( - \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))}\right).
+    \end{equation}
+    In the second case, $\frac{\epsilon Cp\lambda}{G(1+\log(\lambda))}> \frac{\lambda}{\omega}$ and in this case we minimize the function by setting $t = \frac{\lambda}{\omega}$, which causes the Chernoff bound to be
+    \begin{equation}
+        2\exp\left(-\frac{\epsilon\lambda}{2G\omega}\right).
+    \end{equation}
+    Combining these two cases we get that 
+    \begin{align}
+        \pr\bigg(&\sum_{i=k-\lambda + 1}^k \left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\lambda \bound^2} \right| > \frac{\epsilon}{G}\bigg| \siga\bigg)\\
+        &\leq2\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2G\omega}\right)\right) .
+    \end{align} 
+    
+    We next address the right side of \cref{int-bound1} for which we have
+    \begin{align}
+        &\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> G\right\} \bigg| \siga\bigg)  \\
+         &\quad \quad  =\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2 + 2 \|g_i\|_2^2}{\bound^2}\right|> G \right\}\bigg| \siga\bigg)\\
+        &\label{bounddef1}\quad \quad \leq \pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\bound^2}\right| + 2> G\right\} \bigg| \siga\bigg)  \\
+        %&\quad \quad =\pr\bigg(\bigcup_{i=k-\lambda + 1}^k \left\{\left| \|\tilde g_i\|_2^2 - \|g_i\|_2^2 \right|> G - 2\bound^2 \right\}\bigg| \siga\bigg)\\
+        & \quad \quad \leq \sum_{i=k-\lambda + 1}^k\pr\bigg(\left|\frac{ \|\tilde g_i\|_2^2 - \|g_i\|_2^2}{\bound^2}\right|> G - 2 \bigg| \siga\bigg)\\
+        &\label{lchernoff1} \quad \quad \leq 2\lambda \exp \left(\frac{t^2 }{2Cp} - t\left(G - 2\right)\right),
+    \end{align}
+    where \cref{bounddef1} comes from \cref{gtoM},
+    \cref{lchernoff1} comes from the \cref{chernoff-bound}.  Since \cref{lchernoff1} holds when $0\leq t \leq \frac{1}{\omega}$. We again must consider two cases to get the Chernoff bound. If the problem were unconstrained the minimum would occur at $t = Cp (G-2)$. Since this problem is constrained we first consider the case when  $Cp (G-2)\leq \frac{1}{\omega}$ at this point the Chernoff bound is 
+    \begin{equation}
+        2\lambda \exp\left(-\frac{Cp(G-2)^2}{2}\right).
+    \end{equation}
+    The second case occurs when $Cp (G-2) > \frac{1}{\omega}$ and in this case the function is minimized by setting $t = \frac{1}{\omega}$ at which point the bound is
+    \begin{equation}
+        2\lambda \exp\left(-\frac{(G-2)}{2\omega}\right). 
+    \end{equation}
+    Combing these two cases gives us that 
+    \begin{align}
+        \pr\bigg(&\bigcup_{i=k-\lambda + 1}^k \left\{\left|\frac{ \|\tilde g_i\|_2^2 + \|g_i\|_2^2}{\bound^2}\right|> G\right\} \bigg| \siga\bigg) \\
+        &\leq 2\lambda \exp\left(-\min\left(\frac{Cp(G-2)^2}{2},\frac{(G-2)}{2\omega}\right)\right).
+    \end{align}
+    With the left and right terms of \cref{int-bound1} we can now progress to find the $G$ that minimizes \cref{int-bound1}. 
+    \begin{align}
+        \pr&\left(\left|\frac{\tilde \iota_k^\lambda - \iota_k^\lambda}{\bound^4}\right| > \epsilon\bigg| \siga\right) \\
+        &\leq \inf_{G > 2} 2\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2G\omega}\right)\right)\\ 
+        &\quad \quad \quad +  2\lambda \exp\left(-\min\left(\frac{Cp(G-2)^2}{2},\frac{(G-2)}{2\omega}\right)\right). \label{final-rate-iota1}
+    \end{align}
+    We can then observe that when $G \geq 2 + \sqrt{\epsilon \lambda} $ it is the case that
+    \begin{equation}
+        \begin{aligned}
+        \exp&\left(-\min\left(\frac{Cp(G-2)^2}{2},\frac{(G-2)}{2\omega}\right) \right) \\
+        & \leq \exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2G\omega}\right)\right).
+        \end{aligned} 
+    \end{equation}
+    We can upper bound the right-hand side of \cref{final-rate-iota1} in the following manner,
+    \begin{align}
+        &\inf_{G > 2} 2\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2G\omega}\right)\right) \\
+        & \quad \quad \quad \quad \quad+  2\lambda \exp\left(-\min\left(\frac{Cp(G-2)^2}{2},\frac{(G-2)}{2\omega}\right)\right)\\
+        &\leq \inf_{G > 2 + \sqrt{\epsilon \lambda}} 2(1+\lambda)\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2G\omega}\right)\right) \label{rchernff_min}\\%\label{secondary-iota-bound}\\
+        &\leq 2(1+\lambda)\exp\left(-\min\left( \frac{\epsilon^2 Cp\lambda}{2(2 + \sqrt{\epsilon \lambda})^2 (1+\log(\lambda))},\frac{\epsilon\lambda}{2(2 + \sqrt{\epsilon \lambda})\omega}\right)\right).
+    \end{align}
+    Where the last line comes from recognizing that \cref{rchernff_min} is an increasing function of $G$. 
+\end{proof}
+
+\section{Proof of constant relative error}\label{rel:err}
+We restate \cref{lemm:relative-error-M-iota} and provide a proof of the lemma below.
+\begin{lemma} \label{lemm:relative-error-M-iota1}
+    Under the conditions of \cref{thm:convergence-of-moments}, for $\epsilon > 0$, $\bound^4$ as described in \cref{sub-Gaussian:estimator}, $\tilde \iota_k^\lambda$ as defined in \cref{tildiota}, 
+    \begin{equation}
+    \begin{aligned}
+    &\mathbb{P}\left( \left| \frac{\bound^4 - \tilde \iota_k^\lambda}{\bound^4}\right| > 1 + \epsilon, \bound^4 \neq 0  \bigg| \siga \right)\\ 
+    %&\quad \quad \quad \leq \inf_{G > 2} \exp\left( - \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))}\right)  + \lambda \exp\left( -\frac{Cp\left(G - 2\right)^2}{2} \right)
+    &\leq 2(1+\lambda)\exp\Bigg(-\min\Bigg(\frac{\epsilon^2 Cp \lambda }{2(2 + \sqrt{\lambda \epsilon})^2 (1+ \log(\lambda))},
+    \frac{\lambda \epsilon}{2 (2 + \sqrt{\lambda \epsilon})\omega}\Bigg)\Bigg).
+    \end{aligned}
+    \end{equation}
+\end{lemma}
+\begin{proof}
+First,
+\begin{equation} \label{eq:relative-error-decomposition}
+\begin{aligned}
+\left| \frac{\bound^4 - \tilde \iota_k^\lambda}{\bound^4}\right| &
+\leq \left| \frac{\bound^4 - \iota_k^\lambda}{\bound^4}\right| 
++  \left| \frac{\iota_k^\lambda - \tilde \iota_k^\lambda}{ \bound^4} \right|,
+\end{aligned}
+\end{equation}
+Moreover,
+\begin{equation}
+    \iota_k^\lambda \in \left[ \sigma_{\min}(A^{\top}B^{1/2})^4 \Vert \mathcal{P}B^{1/2}r_k  \Vert_2^4, \bound^4 \right].
+\end{equation}
+Applying this fact to \cref{eq:relative-error-decomposition},
+\begin{equation}\label{fact-bound1}
+\begin{aligned}
+\left| \frac{\bound^4 - \tilde \iota_k^\lambda}{\bound^4}\right| &
+\leq 1 
++ \left| \frac{\iota_k^\lambda - \tilde \iota_k^\lambda}{\bound^4} \right|.
+\end{aligned}
+\end{equation}
+We now apply a relative error version of the bound in \cref{thm:cons-of-iota},\footnote{For a detailed derivation of relative error bound see \cref{lem:rel-of-iota}.} which supplies 
+
+\begin{equation}\label{no-relat1}
+    \begin{aligned}
+    &\mathbb{P}\left( \left| \frac{\iota_k^\lambda - \tilde \iota_k^\lambda}{\bound^4} \right| > \epsilon \bigg{|} \siga \right) \\
+    %&\quad \quad \quad \leq \inf_{G > 2} \exp\left( - \frac{\epsilon^2 Cp\lambda}{2G^2 (1+\log(\lambda))}\right)  + \lambda \exp\left( -\frac{Cp\left(G - 2\right)^2}{2} \right)\\
+    & \leq 2(1+\lambda)\exp\Bigg(-\min\Bigg(\frac{\epsilon^2 Cp \lambda }{2(2 + \sqrt{\lambda \epsilon})^2 (1+ \log(\lambda))},
+    \frac{\lambda \epsilon}{2 (2 + \sqrt{\lambda \epsilon})\omega}\Bigg)\Bigg).
+\end{aligned}
+\end{equation}
+The result follows by combining \cref{fact-bound1} and \cref{no-relat1}.
+\end{proof}

@@ -1,0 +1,124 @@
+% Chapter 2
+\chapter{Logistic Regression} \label{ch:LogReg} % Chapter title
+Logistic regression is one of the most commonly used statistical techniques and is well suited to situations where we wish to map a set of covariates to outcomes that take values of $0$ or $1$. These types of problems occur in areas like insurance when predicting the probability of a claim \cite{duanLRauto2018}, clinical trials when trying to understand the impact of covariates on disease occurrence \cite{caudell2018volume}, and banking when attempting at determining default risk \cite{SilvaLogistic2020}.  Logistic regression is often preferred in these areas because of its well understood nature and its higher interpretability when compared to alternatives such as neural networks or random forests \cite{dreiseitlNN2002}. 
+
+
+Notationally, in logistic regression we observe $m$ outcomes $y \in \real^{m}$ with $y_i \in \{0,1\}$ from $m$ Bernoulli distributions with with their unknown probability $p_i$ and observations of $n$ covariates, $A \in \mathbb{R}^{m \times n}$. Our goal is then to find the vector of coefficients $\beta \in \real^{n}$ such that for each observation 
+\begin{equation}
+	\text{logit}(A_{i\cdot} \beta) \approx p_i,
+\end{equation}
+where $\text{logit}(x) = \frac{1}{1+\exp(-x)}$, a function that maps $\real \to (0,1)$, and $A_{i\cdot}$ represents the $i^{\text{th}}$ row of $A$.
+To accomplish this goal it is necessary to find $\beta$. In the statistical literature, the common technique for finding the $\beta$s by  minimizing the negative log-likelihood of Bernoulli random variables. Notationally this maximization can be written as 
+\begin{small} 
+\begin{equation}\label{eq:MLELogistic}
+    \begin{aligned}
+        \min_{\beta} \ell(\beta) = -\min_{\beta} \log\left(\prod_{i=1}^m \left(\hat p_i \right)^{y_i} \left(1 - \hat p_i \right)^{1-y_i}\right),\\
+        %&\text{where }p_i = \frac{1}{1+\exp(-X_{i \cdot}^\top \beta)}.\\
+    \end{aligned}
+\end{equation}
+\end{small}
+where $\hat p_i =\frac{1}{1+\exp(-A_{i \cdot}^\top \beta)}$.
+\section{Fitting Logistic Regression}
+As maximizing \cref{eq:MLELogisitc} is an optimization problem, we first note that its gradient with respect to $\beta$ is 
+\begin{equation}\label{eq:log-grad}
+	\nabla \ell(\be) = A^\top\left(Y - \frac{1}{1+\exp(-A\be_{k-1})}\right),
+\end{equation}
+and its Hessian is 
+\begin{equation}\label{eq:log-hess}
+	\nabla^2 \ell(\be) =  A^\top \diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right) A,
+\end{equation}
+where $\diag(w)$ diagonal matrix with the vector $w$ on the diagonal.
+
+\cref{eq:MLELogisitic} has a few important highlights that will be used in proofs in later chapters. These properties deal with the convexity and smoothness of \cref{eq:MLELogistic}. First for convexity we have that
+
+\begin{proposition}\label{prop:log-convex}
+    \cref{eq:MLELogistic} is globally convex.
+\end{proposition}
+\begin{proof}
+    To prove this result we will use the fact that if a twice differentiable function has a positive semidefinite hessian then it is convex. Thus, to prove convexity we need to prove that for an arbitrary vector $z$ then $z^\top A^\top \diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right) A z > 0$. To do this we first note that $\exp(-x) /(1+exp(-x))^2 \geq 0$  for all $x \in \mathbb{R}$. Then using this we have
+    \begin{align}
+        z^\top & A^\top \diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right) A z\\
+        &= \sum_{i=1}^m \sum_{j=1}^n A_{ij}^2 z_i^2 \left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right)\\
+                                                                                                &\geq 0,
+    \end{align}
+    since all terms in the sum are no smaller than zero.
+\end{proof}
+Now for smoothness we have
+\begin{proposition}\label{prop:log-smooth}
+    \cref{eq:MLELogisitic} is globally $\sigma_{\max}(A)^2/4$ smooth.
+\end{proposition}
+\begin{proof}
+    We prove the global smoothness using the by noting that the smoothness parameter of a function is equivalent to the 2-norm of its Hessian. Thus, we first note that $\exp(-x) /(1+exp(-x))^2 \leq 1/4$ for all $x \in \mathbb{R}$, which is achieved when $x=0$. Then, using Cauchy Schwarz we have
+    \begin{align}
+        &\left\|A^\top \diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right) A\right\|_2\\
+        &\quad \leq \|A\|_2 \left\|\diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right)A\right\|_2 \\
+        &\quad \leq \|A\|^2_2 \left\|\diag\left({\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}}\right)\right\|_2 \\  
+        &\quad \leq \frac{\sigma_{\max}(A)^2}{4},
+    \end{align}
+  
+\end{proof}
+\subsection{Minimizing the negative log-likelihood}
+With an understanding of \cref{eq:MLELogistic}, a reasonable approach to take minimize it would be to apply Newton's Method, where an proposed solution $\be_k$ is literately updated 
+\begin{equation}
+    \be_{k} = \be_{k-1} + \alpha u_k,
+\end{equation}
+where $\alpha$ is a step-size found using a step-size selection routine and $u_k$ is found by solving 
+\begin{equation}\label{eq:Newton}
+    A^\top \diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right) A u_k = A^\top\left(y - \frac{1}{1+\exp(-A\be_{k-1})}\right),
+\end{equation}
+where $\diag(\cdot)$ is a function that returns a diagonal matrix with the vector input on the diagonal.
+
+Computationally, \cref{eq:Newton} is somewhat problematic because the condition number of $A^\top \diag{\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}} A$ is roughly the squared condition number of $A$, meaning that if $A$ is poorly conditioned, obtaining an accurate update from \cref{eq:Newton} can be exceptionally difficult.  
+Luckily, \cite{nelder} showed how by rewriting the right hand side of \cref{eq:Newton}, solving \cref{eq:Newton} is equivalent to solving the following least squares problem 
+\begin{equation}\label{EQ:NLS}
+        u_k = \min_{u} \left \|Au - \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right\|_{{D}_{k-1}}^2,
+\end{equation}
+where ${D}_{k-1} =\diag\left(\frac{\exp(-A\be_{k-1})}{(1+\exp(-A\be_{k-1}))^2}\right)$. Solving this version of the problem has a few advantages, first it eliminates the computational cost required to form the hessian and by not explicitly forming the hessian, it avoids the issue of the squared condition number.
+
+Using \cref{EQ:NLS} to generate updates is known as iteratively re-weighted least squares or Gauss-Newton and is the most common way of fitting Logistic Regression models. Additionally, the primary cost for fitting these models with this approach arises from solving the least squares problem; thus, approaches that reduce computational time for solving these least squares problems are key to more efficiently fitting logistic regression models. The intricacies of and methods for solving large-scale least squares problems is the focus of the next chapter.
+
+%This form results in an outer loop where $\exp(-X\be_{k-1})$ is computed and an inner loop where the \cref{EQ:NLS} is solved. From this description of the outer and inner loop, it should be clear that the inner loop is the substantially more computationally intensive piece, and thus the bottleneck at large scales. Typically, \cref{EQ:NLS} is solved using a solver based on a direct QR decomposition. At large scales, using such solvers leads to two key problems. First, when the matrix $X$ is large enough to not be fit into memory, such direct methods become impossible without some careful modifications like those proposed in \cite{MillerGentl} and implemented in the BigLM package. Second, as can be seen in [cite graph] it is often unnecessary to solve \cref{EQ:NLS} to exact precision at every iteration, especially at early iterations as can be seen in [CITE GRAPH]. This has lead to others solving such large scale Newton's methods problems using what is known as Inexact Newton's Method \cite{grattonNNLS,DemboINM}.
+
+%In the logistic regression context, the desire to solve these logistic regression problems at large scale inexactly leads to two major requirements. First, we need a least squares solver that works under tight memory constraints. Second, we need a scheduling technique balances the exactness of solution obtained for each least squares problem and the rate of convergence of the Inexact Newton Optimization. 
+
+%    \subsection{Inexact Newton methods and scheduling}
+%    In designing our algorithm, we wish to leverage the observation that it is not necessary to solve each least squares problem exactly or to even high precision in order to improve the efficiency of the algorithm. In the literature, such methods are known as Inexact Newton's Methods. These Inexact Newton Methods work by finding a $s_k$ such that 
+%    \begin{equation}
+%    \hess(\beta_{k-1})s_k = \grad(\beta_{k-1}) + g_k,
+%    \end{equation}
+%    
+%    where if we choose small enough in $\eta_k \in (0,1)$ this algorithm will converge if $g_k$ satisfies
+%    \begin{equation}\label{ALG:eq:IN_check}
+%    \|g_k\|_2^2 \leq \eta_k^2 \|\grad(\beta_{k-1})\|_2^2.
+%    \end{equation}
+%    With this knowledge the question becomes how does one determine a value of $\eta_k$? A simple way to identify this value would be by choosing some starting $
+%    eta_k \in (0,1)$ and solving until $\|g_k\|_2^2$ passes the threshold in \cref{ALG:eq:IN_check} at which point we check if the liklihood function has ascended. If it does then we accept the direction, if not then we use some $\alpha \in (0,1)$ to decrease $\eta_k$ and continue to solve. We will show in \cref{subsec:OT} that such the choice of $\alpha$ does not affect whether the algorithm will converge, only the number of times we need to check the likelihood. This entire Inexact Newton Procedure can be found in \cref{ALG:basic}.    
+%    
+%    
+%    \begin{algorithm}[hp]
+%    \caption{Inexact Newton's for Logistic Regression}\label{ALG:basic}
+%    \begin{algorithmic}[1]
+%        \REQUIRE{$X,Y,\eta_0<1, \alpha \in (0,1), \epsilon >0$,$\alpha \in (0,1)$}
+%        \STATE $\beta_0 \leftarrow 0, STOP \leftarrow \FALSE$
+%        \WHILE{$\frac{\exp(-X\be_k)}{(1+\exp(-X\be_k))^2} > \epsilon$ \OR $k==0$}
+%        \STATE $k  \leftarrow k+1$
+%        \STATE $STOP \leftarrow \FALSE$
+%        \STATE $i \leftarrow 0$
+%        \STATE $S_{(k)i} \leftarrow \left\{0\right\}^{m}$
+%        \WHILE{\NOT $STOP$}
+%            \STATE $i = i + 1$
+%            \STATE Generate a potential update to the solution, $s_{(k)i}$, by runnint one iteration of an iterative least squares solver on $\min_{u} \left \|Xu - \left( \frac{Y - \left(\frac{1}{1+\exp(-X \beta_{k-1})} \right)}{\frac{\exp(-X\beta_{k-1})}{(1+\exp(-X\beta_{k-1}))^2}}\right)\right\|_{D_{k-1}}^2$ \label{ALG:basic:Iterat}
+%            \IF{$\left\|X^\top D_{k-1}\left(Xs_{(k)i} - \left( \frac{Y - \left(\frac{1}{1+\exp(-X \beta_{k-1})} \right)}{\frac{\exp(-X\beta_{k-1})}{(1+\exp(-X\beta_{k-1}))^2}}\right) \right)\right\|_2^2 < \eta_k\|\grad(\beta_{k-1})\|_2^2$}
+%                \IF{$\ell(\beta_{k-1}) > \ell(\beta_{k-1} + s_{(k)i})$}
+%                    \STATE $STOP \leftarrow \TRUE$
+%                    \STATE $\be_k \leftarrow \be_{k-1} + s_{(k)i}$
+%                \ELSE
+%                    \STATE $\eta_k \leftarrow \alpha \eta_k$
+%                \ENDIF
+%            \ENDIF
+%        \ENDWHILE
+%        \ENDWHILE
+%    \end{algorithmic}\label{ALG:basic}
+%    \end{algorithm}
+%    
+%    It should be noted that in line \ref{ALG:basic:Iterat}, no specific iterative least squares procedure is defined. As such the method most effective for the structure of the least squares problem being solved should be applied. Since we are working in the setting of dense problems with large row and column dimension the procedure that we shall use will be an iterative right random sketching procedure, whose details we present in the next subsection.  

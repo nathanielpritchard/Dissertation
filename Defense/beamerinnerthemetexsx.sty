@@ -1,0 +1,72 @@
+\mode<presentation>
+
+\setbeamertemplate{itemize item}{
+  \tikz{
+        \draw[fill=myyellow,draw=none] (0, 0) rectangle(0.1, 0.1);
+        \draw[fill=myyellow,draw=none] (0.1, 0.1) rectangle(0.2, 0.2);
+        \draw[fill=myyellow,draw=none] (0, 0.2) rectangle(0.1, 0.3);
+  }
+}
+\setbeamertemplate{itemize subitem}{
+    \tikz{
+      \draw[fill=navyblue,draw=none] (0, 0) rectangle(0.075, 0.075);
+      \draw[fill=navyblue,draw=none] (0.075, 0.075) rectangle(0.15, 0.15);
+      \draw[fill=navyblue,draw=none] (0, 0.15) rectangle(0.075, 0.225);
+    }
+}
+\setbeamertemplate{itemize subsubitem}{
+    \tikz{
+      \draw[fill=myred,draw=none] (0, 0) rectangle(0.075, 0.075);
+      \draw[fill=myred,draw=none] (0.075, 0.075) rectangle(0.15, 0.15);
+      \draw[fill=myred,draw=none] (0, 0.15) rectangle(0.075, 0.225);
+    }
+}
+\setbeamertemplate{caption}{\tiny\insertcaption}
+\setbeamertemplate{caption label separator}{}
+
+\newcounter{showProgressBar}
+\setcounter{showProgressBar}{1}
+\newcounter{showSlideNumbers}
+\setcounter{showSlideNumbers}{1}
+\newcounter{showSlideTotal}
+\setcounter{showSlideTotal}{1}
+
+\makeatletter
+\newcount\progressbar@tmpcounta% auxiliary counter
+\newcount\progressbar@tmpcountb% auxiliary counter
+\newdimen\progressbar@pbwidth %progressbar width
+\newdimen\progressbar@tmpdim % auxiliary dimension
+
+% make the progress bar go across the screen
+\progressbar@pbwidth=12.8cm
+
+
+%  \useasboundingbox (0,0) rectangle(\the\paperwidth,\the\paperheight);
+%  \shade[top color = navyblue, bottom color = myyellow] (0,0) rectangle (\the\paperwidth,\the\paperheight);
+%  %\fill[color=myblue] (0,2) rectangle (\the\paperwidth,\the\paperheight);
+%  %\fill[color=myyellow] (0,0) rectangle(2.95,1.9);
+%  %\fill[color=navyblue] (3.05,0) rectangle(\the\paperwidth,1.9);
+%  \ifnum\thepage>1\relax%
+%   \fill[white,opacity=1] (0,0) rectangle(\the\paperwidth,\the\paperheight);
+%   \fi
+
+
+% Title page
+%\defbeamertemplate*{title page}{texsx}[1][]
+%{ 
+%   \vskip5.5cm%
+%    \begin{beamercolorbox}[wd=12cm,leftskip=2cm,#1]{title page header}
+%      \usebeamerfont{title}\inserttitle\par%
+%    \end{beamercolorbox}%
+%    \vskip0.75cm%
+%    \begin{beamercolorbox}[wd=12cm,leftskip=2.2cm,#1]{author}
+%      \usebeamerfont{author}\insertauthor%
+%    \end{beamercolorbox}
+%     \vskip0.2cm%
+%    \begin{beamercolorbox}[wd=12cm,leftskip=2.2cm,#1]{date}
+%      \usebeamerfont{author}\insertdate%
+%    \end{beamercolorbox}
+%  \vfill
+%}
+\mode
+<all>

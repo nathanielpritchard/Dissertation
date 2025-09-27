@@ -1,0 +1,163 @@
+% Chapter X
+
+\chapter{Integrating Tracking Into Large Logistic Regression} % Chapter title
+
+\label{ch:llr} % For referencing the chapter elsewhere, use \autoref{ch:name} 
+
+%----------------------------------------------------------------------------------------
+
+%\section{Who needs exactness?}
+
+From \cref{ch:LogReg} we know fitting logistic regression requires solving sequences of least squares problems. Additionally, in \cref{ch:irrs} we have learned that the way that IRRS solvers manage memory gives them the potential to solve large-scale least squres problems efficiently. Thus, it seems reasonable to integrate IRRS into the Gauss-Newton algorithm to fit logistic regression. However the iterative nature of IRRS may cause us to wonder, how do we decide when to stop and further how does the approximate progress estimator from \cref{ch:track-and-stop} effect the convergence of Gauss-Newton.
+
+Before answering these questions we can first observe that in Gauss-Newton, one can benefit from less than perfect solutions. To see this we solved a small test logisitic regression problem with ten covariates and 1000 observations once with IRRS, where each least-squares problem was solved to machine precision, exactly, and once where we allowed each least squares problem to be solved to $0.01^{(2i)} \|\nabla \ell(x_{i-1})\|_2^2$, inexactly, where $i$ is the iteration. \cref{fig:small_prog} displays the norm of the gradient at each iteration for both techniques is the same. However, the right plot of \cref{fig:small_prog} shows that the iterations used inexact method are about half that of the exact method. This means that with some structured scheduling strong convergence results can be achieved at a lower computational cost than simply solving every problem to machine precision. 
+\begin{figure}[H]
+    \centering
+    \input{./plots/Chapter07/small_log.tex}
+    \caption{The left plot measures the progress through the norm of the gradient of the logistic liklihood we can see that an exact solver, IRRS stoped at machine precision, and inexact solver, IRRS stopped well short of machine precision, can result in updates that achieve the same progress. However, the right plot shows that the cost of the producing the inexact updates is about half that of the exact results.}
+    \label{fig:small_prog}
+\end{figure}
+
+This chapter will discuss how to schedule these procedures, making use of the equivalence between Gauss-Newton and Newton's method for the logistic regression. Specifically, we will discuss the inexact newton method proposed by \cref{DemboINM}, which has been leveraged in \cref{grattonNNLS} to help solve the non-linear least squares problems that arise in weather prediction. Then we present an algorithm for our variant of these methods that incorporate our tracking and stopping methodology for IRRS. We then derive convergence results for this method before finally demonstrating the effectiveness of our method compared to Gentleman's algorithm on a large logistic regression problem.
+%------------------------------------------------
+
+\section{Inexact Newton's}
+
+Since we are focused on the logistic regression problem, where Gauss-Newton's and Newton's method are equivalent we will focus on results for Newton's method. The idea generating updates to Newton's method inexactly was first considered in \cref{DemboINM} where they presented the simple algorithm.
+\begin{algorithm}
+    \caption{An inexact newton's method for logistic regression}
+    \label{alg:ILR}
+    \begin{algorithmic}
+        \REQUIRE $\be_1 \mathbb{R}^{n}, \epsilon \in (0,1), \eta_k \in (0,1)$
+        \STATE $k = 1$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $D_k = \diag{\frac{\exp(-X\be_{k})}{(1+\exp(-X\be_{k}))^2}}$
+            \STATE Find some update $u_k$ such that
+            \begin{equation}
+                \begin{aligned}
+                    \left\|Xu_k - \frac{Y - \frac{1}{1+\exp(-X \beta_{k})}}{\frac{\exp(-X\beta_{k})}{(1+\exp(-X\beta_{k}))^2}}\right\|_{{D}_{k}}^2 < \eta_k^2 \|\nabla \ell(\be_k)\|_2^2
+                \end{aligned}
+            \end{equation}\label{alg:ILR:thres}
+            \STATE $\be_{k+1} \leftarrow \be_k + u_k$
+            \STATE $k += 1$
+        \ENDWHILE
+    \end{algorithmic}
+\end{algorithm}
+They additionally proved that this algorithm converged in the following theorem.
+\begin{theorem}[Theorem 2.3 \cite{DemboINM}]\label{thm:dembo2.3}
+    Assume $\eta_k \leq \eta_{\max} < t < 1$. There exists $\omega >0$ such that, if $\| \be_0 - \be^*\|_2^2 \leq \omega$, the sequence of iterates from \cref{alg:ILR}, $\{ \be_k\}$ converges to $x^*$. Moreover, the convergence is linear in the sense that 
+    \begin{equation}
+        \|\be_{k+1} - \be^*\|_{X^\top D^*X}^2 \leq t^2\|\be_k - \be^*\|_{X^\top D^*X}^2
+    \end{equation}
+\end{theorem}
+While the rate presented by this theorem is not impressive, they note in a collorary that the rate can be made superlinear if $\lim_{k \to \infty} \eta_k \to 0$ \cite[Collorary 3.5]{DemboINM}.  
+%------------------------------------------------
+\section{An Algortithm for Inexact Newton's with IRRS} 
+\begin{algorithm}
+    \caption{IRRS modified inexact newton's method for logistic regression}
+    \label{alg:MILR}
+    \begin{algorithmic}
+        \REQUIRE $\be_1 \mathbb{R}^{n}, \epsilon \in (0,1), \eta_k \in (0,1)$
+        \STATE $k = 1$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $D_k = \diag{\frac{\exp(-X\be_{k})}{(1+\exp(-X\be_{k}))^2}}$
+            \STATE $\epsilon' = \eta_k^2 \|\nabla \ell(\be_k)\|_2^2 / (\lambda)$ \label{alg:MILR:thres}
+            \STATE Run \cref{algo:Adaptive-window} until stopping condition is satisfied with $\epsilon = \epsilon'$ \label{alg:MILR:IRRS}
+            \begin{equation}
+                \begin{aligned}
+                    \left\|Xu_k - \frac{Y - \frac{1}{1+\exp(-X \beta_{k})}}{\frac{\exp(-X\beta_{k})}{(1+\exp(-X\beta_{k}))^2}}\right\|_{{D}_{k}}^2
+                \end{aligned}
+            \end{equation}
+            \IF{$\langle u_k, \nabla \ell(\be_k)\rangle < 0$}\label{alg:MILR:dd_stop}
+                \STATE Run line search to $\alpha_k$ that satisfies Wolfe conditions.
+                \STATE $\be_{k+1} \leftarrow \be_k + \alpha_k u_k$
+                \STATE $k += 1$
+            \ELSE
+                \STATE $\epsilon' = \alpha \epsilon$
+                \STATE Go back to line \ref{alg:MILR:IRRS}.
+            \ENDIF  \label{alg:MILR:dd_last}
+        \ENDWHILE
+    \end{algorithmic}
+\end{algorithm}
+
+To incoporate \cref{algo:Adaptive-window} into \cref{alg:ILR} it is important to make modifications to ensure that the use of $\hat \rho$ as an approximate progress estimator does result in an update that steps outside of the $\omega$ ball from \cref{thm:dembo2.3}. The first of these modifications can be found on line \ref{alg:MILR:thres} we reduce the threshold for stopping by the width of the moving average for IRRS and we need $\eta_k = o(1/k^2)$ to account for the randomness of the approximate progress estimator. The second modification can be found on lines \ref{alg:MILR:dd_first} - \ref{alg:MILR:dd_last}, where we check that direction that we obtain is a descent direction, where if it is we run line search and if it is not we continue solving. It should be noted that aside from the decay of $\eta_k$ in the logisitic regression problem these modifications seem to be not strictly necessary, as it is exceedingly rare that the IRRS algorithm does not return a descent direction for this problem.
+
+\section{Theoretical Validation of Method}
+To show that \cref{alg:MILR} still convgeres in a similar manner to \cref{alg:ILR}, we must accomplish a few key objectives. First, we must show that \cref{alg:MILR:thres} to check $\rho_k^\lambda$ is equivalent to checking \cref{alg:ILR:thres}. Then because \cref{alg:MILR:dd_stop} ensures we do not leave the $\omega$ ball from \cref{thm:dembo2.3}, we must the prove the almost surely stopping based on $\hat \rho_k^\lambda$ with result in a sequence of progress improvements that converges the sequence of improvements generated in \cref{alg:ILR}. This will be done by defining a supermartingale and using Doobs results. 
+
+As we noted in \cref{ch:track-and-stop} there are several benefits from stopping based on the moving average of the gradients of the least squares problem rather than single observations of the gradient. Unfortunately, because there is no guarantee of monotonic decay of the norm of the gradient of the least squares problem, we must adjust our threshold to account for this averaging. This is done in the following lemma where we consider the equivalence of thresholds for partial sums of positive numbers.
+
+\begin{proposition}
+    Let $\{p_i : i \in \{k -\lambda + 1, \dots, k\}, k \in \mathbb{N} \}$ be a sequence of positive real numbers and that we only observe $\sum_{i = k-\lambda+1}^k p_i / \lambda$, then  $\sum_{i = k-\lambda+1}^k p_i/\lambda < \zeta / \lambda$ implies $p_k \leq \zeta$ for some constant $\zeta$.
+\end{proposition}
+\begin{proof}
+    \begin{align}
+        &\frac{\sum_{i = k-\lambda+1}^k p_i}{\lambda} < \frac{\zeta}{\lambda}\\
+        &\Leftrightarrow \sum_{i = k-\lambda+1}^k p_i < \zeta\\
+        &\Leftrightarrow p_k < \zeta - \sum_{i=k-\lambda+1}^{k-1} < \zeta
+    \end{align}
+    where the last line uses the fact that all $p_i$s are positive.
+\end{proof}
+In practice, if $\eta_k \to 0$ this downscaling of $\eta_k$ by the width of the moving average can be avoided, from a theoretical perspective this result is important to be able to establish the second more important adjustment to $\eta_k$ to ensure that \cref{alg:IRRL} converges almost surely with the the use of $\tilde \rho_k^\lambda$ as an estimator for $\rho_k^\lambda$. To establish this result we work from the perspective that if on a particular iteration, $i$, stopping based on $\rho_k^\lambda$ achieves an amount of progress of $t_i$ then stopping on $\hat \rho_k^\lambda$ will result in an amount of progress equivalent to $t_i + \psi_i$ where $\psi_i = C(\rho_k^\lambda - \hat \rho_k^\lambda)$ for some constant $C$. We then wish to show $\prod_{i=1}^n (t_i + \psi_i)$ converges in almost surely to $\prod_{i=1}^n t_i$ through the use of Doob's supermartingale convergence theorem namely
+\begin{theorem}[Theorem 4.2.12 \cite{williams1991prob}]\label{thm:doobs}
+    Let $z$ be a supermartingale bounded in $\mathcal{L}^1: \sup_n \ex[|z_n|] < \infty$. Then almost surely $z_{\infty} = \lim_{n \to \infty} z_n$ exists and is finite. For definiteness we define $z_{\infty}(w) = \lim\sup z_n(w), \forall w,$ so that $z_\infty$ is $\mathcal{F}_\infty$ and $z_\infty = \lim z_n$, almost surely.
+\end{theorem}
+
+To use \cref{thm:doobs}, we will show that when $\psi_i \sim \text{SE}(\sigma /n, \omega/n)$ it is a supermartingale, which will allow us to apply \cref{thm:doobs}. Before we apply \cref{thm:doobs} we will first prove that $\prod_{i=1}^n (t_i + \psi_i)$ converges in probability to  $\prod_{i=1}^n t_i$ and make use of the fact that almost sure convergence inmplies all subsequence converge almost surely with
+\begin{theorem}[Theorem 1.8 (vi) \cite{shao1999Math}]
+    If $z_n$ converges in probability to $z$ there exists a subsequence $\{z_{n_j}, j\in\mathbb{N}\}$ such that $z_{n_j}$ converges almost surely to $z$.
+\end{theorem}
+to show that the quantity that $\prod_{i=1}^n (t_i + \psi_i)$ converges to almost surely is $\prod_{i=1}^n (t_i + \psi_i)$. 
+
+First we show that $\prod_{i=1}^n (t_i + \psi_i)$ is a supermartingale, which requires checking that the supermartingale definition holds.
+\begin{lemma}\label{lemma:sup-martingale}
+    Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$, let $\psi_n$ be a centered random variables such that $\psi_n \sim \text{SE}(\sigma/n,\omega/n)$, and let $\mathcal{F}_n$ up to $n$ be a filtration then $\prod_{i=1}^n (t_i + \psi_i)$ is a super-martingale.
+\end{lemma}
+\begin{proof}
+    \textbf{Adaptiveness:} The apdaptiveness condition is obvious from the definition of $\prod_{i=1}^n (t_i + \psi_i)$.
+
+    \textbf{Finite absolute Expectation:} To prove $\ex[|\prod_{i=1}^n (t_i + \psi_i)|] < \infty$ we first find $\ex[|\psi_n|]:$
+    \begin{align}
+        \ex[|\psi_n|] &= 2 \int_{0}^\infty \exp\left(- \min\left\{\frac{n^2 \psi_n^2}{2\sigma^2},\frac{n \psi_n}{2 \omega}\right\} \right)\psi_n\\
+        &\leq 2 \left(\int_{0}^\infty \exp\left(- \frac{n^2 \psi_n^2}{2\sigma^2} \right) d\psi_n + \int_{0}^\infty \exp\left( -\frac{n \psi_n}{2 \omega} \right) d\psi_n \right)\\
+        &\leq 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{n} + \frac{2\omega}{n}\right)
+    \end{align}
+    Next we note that for all $n> \frac{2 \left(\sqrt{\frac{2}{\pi}}\sigma + 2\omega\right)}{(1-t_{\max})}$ then $t_n + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{n} + \frac{2\omega}{n}\right) < 1$. With these two facts established we then use Cauchy-Schwarz and the triangle inequality to
+    \begin{align}
+        \ex\left[\left|\prod_{i=1}^n (t_i + \psi_i)\right|\right] &\leq \prod_{i=1}^n (t_i + \ex[|\psi_i|])\\
+        &\leq \prod_{i=1}^n \left(t_i + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{i} + \frac{2\omega}{i}\right)\right) \\
+        &\leq \prod_{i=1}^{n'} \left(t_i + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{i} + \frac{2\omega}{i}\right)\right), \label{lemma:sup-martingale:eq-bound}
+    \end{align}
+    where $n' = \min_{i\in \mathbb{N}} \left\{i : i > \frac{2 \left(\sqrt{\frac{2}{\pi}}\sigma + 2\omega\right)}{(1-t_{\max})}\right\}$. Since, \cref{lemma:sup-martingale:eq-bound} is a finite product of finite entries it is finite and thus we can conclude that $\ex[|\prod_{i=1}^n (t_i + \psi_i)|]<\infty$ for all $n \in \mathbb{N}$.
+
+    \textbf{Super-martingale Property:}
+    \begin{align}
+        \ex\left[\prod_{i=1}^n (t_i + \psi_i) \bigg| \mathcal{F}_{n-1}\right] &=\prod_{i=1}^{n-1}(t_i+\psi_i)\ex\left[(t_n + \psi_n) \bigg| \mathcal{F}_{n-1}\right] \\
+        &=t_n\prod_{i=1}^{n-1}(t_i+\psi_i) \leq \prod_{i=1}^{n-1}(t_i + \psi_i)
+    \end{align}
+    This gives us the super-martingale property.
+\end{proof}
+We now prove almost sure convergence of $\prod_{i=1}^n (t_i + \psi_i)$ to $\prod_{i=1}^n t_i$. 
+\begin{lemma}\label{lemma:prod_conv}
+    Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$ and let $\psi_i$ be random variable such that $\ex[\psi_i] = 0$ and $\ex[\psi_i^2] = c^2/i^2$ for a constant $c$
+    \begin{equation}
+        \lim_{n\to \infty} \mathbb{P}\left(\left|\prod_{i=0}^n (t_i + \psi_i) - \prod_{i=0}^n t_i \right| > \epsilon \right) = 0
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    From the triangle and markov's inequalities we have that
+    \begin{align}
+        \lim_{n\to \infty} &\mathbb{P}\left(\left|\prod_{i=0}^n (t_i + \psi_i) - \prod_{i=1}^n t_i \right| > \epsilon \right)\\
+        &\leq \lim_{n\to \infty} \frac{\ex\left[\prod_{i=1}^n (t_i +\epsilon_i)^2\right] + \prod_{i=1}^n t^2_i}{\epsilon^2}\\
+        &\leq \lim_{n\to \infty} \frac{\prod_{i=1}^n (t_i^2 + 2\ex[t_i\psi_i] + \ex[\epsilon_i^2]) + \prod_{i=1}^n t^2_i}{\epsilon^2}\label{lemma:prod_conv:it-cauchy}\\
+        &\leq \lim_{n\to \infty} \frac{\prod_{i=1}^n (t_i^2 + c^2/i^2) + \prod_{i=1}^n t^2_i}{\epsilon^2}, \label{lemma:prod_conv:eq-expect}
+    \end{align}
+    where \cref{lemma:prod_conv:it-cauchy} comes from iterative use of Cauchy-Schwarz inequality and \cref{lemma:prod_conv:eq-expect} comes from the assumptions about $\sigma^2$. Noting that all $t_i \leq t_{\max}$ gives the desired result.
+\end{proof}
+\begin{theorem}
+Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$, let $\psi_n$ be a centered random variables such that $\psi_n \sim \text{SE}(\sigma/n,\omega/n)$, then $\prod_{i}^n (t_i+\psi_i) \xrightarrow{a.s.} \prod_{i}^n t_i$.
+\end{theorem}
+\begin{proof}
+    From \cref{lemma:sup-martingale}, we know that $\prod_{i}^n (t_i+\psi_i)$ is a super martingale, and from \cref{lemma:sup-martingale:eq-bound} we know that $\sup_n \ex\left[\left|\prod_{i=1}^n (t_i + \psi_i)\right|\right]$ is finite. This allows us to apply Doob's Martingale Convergence theorem and conclude there is a random variable $X_{\infty}$ s.t. $\lim_{n \to \infty} \prod_{i=1}^n (t_i + \psi_i) = X_{\infty}$. To obtain the conclusion we need to find a sub-sequence that converges to $\lim_{n \to \infty} t_i$ almost surely and this will imply all sub-sequences converge to $\lim_{n \to \infty} t_i$. From \cref{lemma:prod_conv} we have that $\prod_{i}^n (t_i+\psi_i) \xrightarrow{prob} \prod_{i}^n t_i$, and we know that this implies that one sub-sequence converges almost surely. Taking that sub-sequence gives us the desired result.
+\end{proof}
+

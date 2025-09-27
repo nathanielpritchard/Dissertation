@@ -1,0 +1,2 @@
+1. What is the comparative advantage of random sketching with JL over using standard random block techniques? Is the cost worth the reward?
+2. How long does sketching take on a GPU?

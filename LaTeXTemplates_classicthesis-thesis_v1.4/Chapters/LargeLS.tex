@@ -1,0 +1,50 @@
+% Chapter II
+
+\chapter{The Challenge of Large - Scale Least Squares} % Chapter title
+
+\label{ch:BigLs} % For referencing the chapter elsewhere, use \autoref{ch:name} 
+
+%----------------------------------------------------------------------------------------
+
+\section{Spaghetti for Camp Randall}
+
+Superficially, the challenge of Large-Scale least squares seems like a challenge of number crunching, i.e. a problem that can be overcome with simply more computing power. While there is some truth to this, in reality the challenge of large-scale least squares is one of data movement. To see how this is the case we will present the following simple analogy of making spaghetti in a small apartment kitchen for various groups of people.
+
+\paragraph{Spaghetti for Two: Standard Least Squares}
+\begin{figure}[H]
+\centering
+   \begin{tikzpicture}
+        \node[inner sep=0pt] (Kitchen) at (0,0)
+            {\includegraphics[width=.25\textwidth]{./gfx/small_kitchen.jpeg}};
+        \node at (2,0)  {\large $+$};
+        \node[inner sep = 0pt] (pasta) at (4,0) {\includegraphics[width=.25\textwidth]{./gfx/pasta.jpeg}};
+        \node at (6,0)  {\large $=$};
+        \node at (8,0) (couple) {\includegraphics[width=.25\textwidth]{./gfx/DateNight.jpeg}};
+    \end{tikzpicture}
+ \end{figure}
+For the first scenario image you are working in a small kitchen cooking a simple spaghetti for you and your partner. In this scenario, no thought has to go into making the spaghetti as you have counter space to store the box of spaghetti and the jar of sauce, and you have more then enough burners to boil the water to make the pasta. This means that to make the spaghetti all you really have to worry about is timing the cooking process of the noodles and adding the appropriate amount of sauce.  In a similar when your computer solves a small least squares problem everything can fit into main memory, the counter top, and all the CPU has to worry about is doing the QR factorization to solve the problem.
+
+\paragraph{Spaghetti for Camp Randall: Large Least Squares}
+\begin{figure}[H]
+\centering
+   \begin{tikzpicture}
+        \node[inner sep=0pt] (Kitchen) at (0,0)
+            {\includegraphics[width=.25\textwidth]{./gfx/small_kitchen.jpeg}};
+        \node at (2,0)  {\large $+$};
+        \node[inner sep = 0pt] (pasta) at (4,0) {\includegraphics[width=.25\textwidth]{./gfx/pasta.jpeg}};
+        \node at (6,0)  {\large $=$};
+        \node at (8,0) (couple) {\includegraphics[width=.25\textwidth]{./gfx/CampRandall.jpeg}};
+    \end{tikzpicture}
+ \end{figure}
+When we instead try to work under the same constraints, but instead cook the spaghetti for the 80,000 people at Camp Randall Stadium, the problem becomes substantially more complex. To start, cooking the pasta is going to longer, but this while time consuming can be circumvented by buying more pots and hot plates and cooking more spaghetti at once. Instead what becomes the real problem is that because of the shear amount of pasta that must be cooked, it is no longer possible to store all the spaghetti at your apartment instead you have to store the materials in a storage locker and bring the spaghetti and sauce to your apartment when space opens up. Moving these materials can be done in several different ways one requires that you move as many of your supplies as you require into your apartment as you can fit, which will require 
+
+%------------------------------------------------
+
+\subsection{Snake Versus Whales}
+
+
+
+%------------------------------------------------
+\subsection{Generalized Block Coordinate Descent}
+
+The idea behind Generalized Block Coordinate descent is that instead of waiting until an entire matrix can be brought to the CPU from long term storage, a representative sample of the matrix can be easily transported is solved to update the solution. This results in a solver that does not overfilll memory, does not constrain the spaghetti chef, allowing for efficient computation and speedups at large scales. These method however are in their infancy and need several improvements to be able to be practically used. The first key improvement is a need to effectively track these methods. Specifically, these method's use of subsets of the matrix to generate updates results can be undermined by a need to access the full matrix to perform tracking.  The second involves accelerating the converge of these methods , which requires a special form of preconditioning that will be beyond the scope of this work. The first issue will be confronted in detail in this work.

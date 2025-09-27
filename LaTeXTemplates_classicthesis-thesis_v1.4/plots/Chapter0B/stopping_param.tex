@@ -1,0 +1,48 @@
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+\begin{tikzpicture}[baseline]
+      %\pgfplotsset{/pgfplots/layers/mylayer/.define layer set=
+    %{axis background,axis grid,main,axis ticks,axis lines,axis tick labels,%
+    %axis descriptions,axis foreground}
+    %{/pgfplots/layers/standard}
+    %}
+    %\pgfplotsset{set layers=mylayer}%
+
+    %\pgfplotsset{/dummy/workaround/.style={/pgfplots/axis on top}}
+    \begin{axis}[
+        ymode = log,
+        %xmode = log,
+        width = .6\textwidth,
+        height = .2\textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {$\xi_{\min}$},
+        ylabel = {failure rate},
+        title = {Stopping failure rates for differnt choices of $\xi_{\min}$},
+        %legend style = {font = \small},
+        legend pos = outer north east,
+        label style={font=\small},
+        title style={font=\small},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\small},
+        ytick pos = left,
+        xtick pos = bottom,
+        scaled y ticks=false,
+        yticklabel style={
+        /pgf/number format/fixed,
+        /pgf/number format/precision=4
+        },
+        xticklabel style={
+        /pgf/number format/fixed,
+        /pgf/number format/precision=6
+        }]
+%        \begin{pgfonlayer}{background}
+            \addplot[red!60!black,draw opacity = .5, fill opacity = .3] table [x = ep, y = t1, col sep=comma]{\tpath/stopping_param.csv};
+            \addplot[blue, draw opacity = .5, fill opacity = .3] table [x = ep, y = pw, col sep=comma]{\tpath/stopping_param.csv};
+            \addplot[black, mark = circle, fill opacity = .3, draw opacity = .5] table  [x = ep, y = t2, col sep=comma]{\tpath/stopping_param.csv};
+%        \end{pgfonlayer}
+        \legend{Late, Fail to Stop, Early}
+    \end{axis}
+    \draw[white] (0,-1.9) rectangle (4.5,-.1);
+\end{tikzpicture}

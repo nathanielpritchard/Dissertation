@@ -1,0 +1,76 @@
+  \begin{tikzpicture}[scale = .8]%[transform canvas={scale=.8}]
+	  %\tikzset{shift={(current page.center)},yshift=-1cm, xshift = -2.5cm}
+   \begin{scope}
+        \draw (0,2.1) node[rectangle,draw = black] {1};
+       \draw[fill = green!20] (0,0) -- (1,1) -- (4,1) -- (3,0) -- cycle;
+        \draw(1.7,.3) node {\tiny $A\be^*$};
+        \draw (2.2,2.1) node {\tiny $b$};
+        \draw (3.7,1.1) node {\tiny $O$};
+        \draw (2,.5) -- (2,.7) -- (2.2,.7) -- (2.2,.5);
+        \draw (.7,.2) node {\tiny $\text{col}(A)$};
+        \draw[dashed] (2,2) -- (2,.5);
+        \filldraw[lager] (2,.5) circle (2pt);
+        \draw (3.7,.9) -- (2,2);
+        \draw (2.85,1.6) node {\tiny $r_0$};
+        \filldraw[violet] (3.7,.9) circle (2pt);
+        \filldraw[blue] (2,2) circle (2pt);
+   \end{scope}
+   \begin{scope}[xshift = 6cm]
+   \draw (0,2.1) node[rectangle,draw = black] {2};
+       \draw[fill = green!20] (0,0) -- (1,1) -- (4,1) -- (3,0) -- cycle;
+       \draw [red,<->] (5,1.511) -- (2,.1);
+        \draw[red] (4.7,1) node {\tiny $\text{col}(AS_{1})$};
+         \draw(1.7,.3) node {\tiny $A\be^*$};
+        \draw (2.2,2.1) node {\tiny $b$};
+        \draw (3.7,1.1) node {\tiny $O$};
+        \draw (2,.5) -- (2,.7) -- (2.2,.7) -- (2.2,.5);
+        \draw (.7,.2) node {\tiny $\text{col}(A)$};
+        \draw[dashed] (2,2) -- (2,.5);
+        \filldraw[lager] (2,.5) circle (2pt);
+        \draw (3.7,.9) -- (2,2);
+        \draw (2.85,1.6) node {\tiny $r_0$};
+        \filldraw[violet] (3.7,.9) circle (2pt);
+        \filldraw[blue] (2,2) circle (2pt);
+   \end{scope}
+    \begin{scope}[yshift = -3cm]
+    \draw (0,2.1) node[rectangle,draw = black] {3};
+       \draw[fill = green!20] (0,0) -- (1,1) -- (4,1) -- (3,0) -- cycle;
+       \draw [red,<->] (5,1.511) -- (2,.1);
+        \draw[red] (4.7,1) node {\tiny $\text{col}(AS_{1})$};
+        \draw[dashed] (2,2) -- (2.83,.506);
+        \draw (2.75,.65) -- (2.9,.72) -- (2.98,.576);
+         \draw(1.7,.3) node {\tiny $A\be^*$};
+        \draw (2.2,2.1) node {\tiny $b$};
+        \draw (3.7,1.1) node {\tiny $O$};
+        \draw (2,.5) -- (2,.7) -- (2.2,.7) -- (2.2,.5);
+        \draw (.7,.2) node {\tiny $\text{col}(A)$};
+        \draw[dashed] (2,2) -- (2,.5);
+        \filldraw[lager] (2,.5) circle (2pt);
+        \draw (3.7,.9) -- (2,2);
+        \draw (2.85,1.6) node {\tiny $r_0$};
+        \filldraw[violet] (3.7,.9) circle (2pt);
+        \filldraw[blue] (2,2) circle (2pt);
+   \end{scope}
+       \begin{scope}[xshift = 6cm, yshift= -3cm]
+       \draw (0,2.1) node[rectangle,draw = black] {4};
+       \draw[fill = green!20] (0,0) -- (1,1) -- (4,1) -- (3,0) -- cycle;
+       \draw [red,<->] (5,1.511) -- (2,.1);
+        \draw[red] (4.75,1) node {\tiny $\text{col}(AS_{1})$};
+        \draw[dashed] (2,2) -- (2.83,.506);
+        \draw (2.75,.65) -- (2.9,.72) -- (2.98,.576);
+        \filldraw[red] (2.83,.506) circle (2pt);
+        \draw (3,.3) node {\tiny $AS_1u_1$};
+         \draw(1.7,.3) node {\tiny $A\be^*$};
+        \draw (2.2,2.1) node {\tiny $b$};
+        \draw (3.7,1.1) node {\tiny $O$};
+        \draw (2,.5) -- (2,.7) -- (2.2,.7) -- (2.2,.5);
+        \draw (.7,.2) node {\tiny $\text{col}(A)$};
+        \draw[dashed] (2,2) -- (2,.5);
+        \filldraw[lager] (2,.5) circle (2pt);
+        \draw (3.7,.9) -- (2,2);
+        \draw (2.85,1.6) node {\tiny $r_0$};
+        \filldraw[violet] (3.7,.9) circle (2pt);
+        \filldraw[blue] (2,2) circle (2pt);
+   \end{scope}
+
+\end{tikzpicture}

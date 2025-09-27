@@ -1,0 +1,563 @@
+% Chapter X
+
+\chapter{Integrating Tracking Into Large Logistic Regression} % Chapter title
+
+\label{ch:llr} % For referencing the chapter elsewhere, use \autoref{ch:name} 
+
+%----------------------------------------------------------------------------------------
+
+%\section{Who needs exactness?}
+
+From \cref{ch:LogReg}, we know fitting logistic regression models can be done solving sequences of least squares problems as part of the Gauss-Newton algorithm. Additionally, in \cref{ch:irrs} we have learned that the low memory overhead of Iterative Right Random Sketching, IRRS,  solvers gives them the potential to solve large-scale least squares problems efficiently. Thus, it seems reasonable to integrate IRRS into the Gauss-Newton algorithm to fit large-scale logistic regression models. However the iterative nature of IRRS may cause us to wonder, how do we decide when to stop the solver, and further how does the approximate progress estimator from \cref{ch:track-and-stop} affect the convergence of Gauss-Newton?
+
+Before answering these questions, we can first observe that in Gauss-Newton, one can benefit from less than perfect solutions. To see this, we solved a small test logistic regression problem with ten covariates and 1000 observations once with IRRS, where each least-squares problem was solved to machine precision (exactly) and once where we allowed each least squares problem to be solved to $0.01^{(2k)} \|\nabla \ell(x_{k-1})\|_2^2$ (inexactly) where $k$ is the iteration. The left plot of \cref{fig:small_prog} shows that the norm of the gradient at each iteration for both techniques is the same. However, the right plot of \cref{fig:small_prog} shows that the number of sketched least squares problems solved, inner iterations, by the inexact method are about half that of the exact method. This means that with some structured scheduling, powerful convergence results can be achieved at a lower computational cost than simply solving every problem to machine precision. 
+\begin{figure}[H]
+    \centering
+    \input{./plots/Chapter07/small_log.tex}
+    \caption{The left plot measures the progress through the norm of the gradient of the logistic likelihood we can see that an exact solver---IRRS stopped at machine precision---and inexact solver---IRRS stopped well short of machine precision---can result in updates that achieve the same progress. However, the right plot shows that the cost of the producing the inexact updates is about half that of the exact results.}
+    \label{fig:small_prog}
+\end{figure}
+
+This chapter will discuss such an inexact method, making use of the equivalence between Gauss-Newton and Newton's method for logistic regression. Specifically, we will discuss the Inexact Newton method proposed in \cite{dembo}, which has been leveraged in \cite{grattonNNLS} to help solve the non-linear least squares problems that arise in weather prediction. Then we present an algorithm for our variant of these methods that incorporates our tracking and stopping methodology for IRRS from \cref{ch:track-and-stop}. We then derive convergence results for this method before finally demonstrating the effectiveness of our method compared to Gauss-Newton with Gentleman's as an inner solver on a large logistic regression problem. Before, accomplishing these tasks, we will first present a discussion of other previous approaches to large-scale logistic regression.
+
+\section{Other Large-Scale Logistic Regression Approaches}
+Beginning with Joseph Berkson when studying bio-assays in the 1940s logistic regression has become a central model in statistics and related fields \cite{cramer2003logit}. Since then, it has been used in finance \cite{SilvaLogistic2020}, insurance\cite{duanLRauto2018},  protein analysis \cite{Danziger2009PredictingPP}, image classification \cite{nazish2021covid,saberioon2018comparative}, and genomics \cite{MbatchouComputWholeGenomeReg2021}. It is often preferred in many fields not only because its predictive performance is similar to other newer techniques like Neural Networks or Support Vector Machines \cite{nhu2020shallow,maroco2011data, nhu2020shallow, liew2022machine}, but also because it is often more easily interpretable \cite{NeuroPoisson,SilvaLogistic2020,duanLRauto2018,dreiseitlNN2002}. The use of Gauss-Newton for fitting logistic regressions, as well as other GLMs, was introduced in \cite{nelder}. Since its introduction, it has been the primary technique for logistic regression fitting \cite{lumleyBigLM,R,seabold2010statsmodels,sas2023manual,stata2023}.
+
+Beyond vanilla Gauss-Newton, other methods have been proposed to fit logistic regression, but are typically designed to leverage structural characteristics of the data like sparsity \cite{liu2009large,rouhani2007algorithms} or only behave efficiently when the number of covariates is small \cite{MillerGentl, lumleyBigLM}. For large-scale general datasets, stochastic gradient descent has been used successfully, but requires careful tuning of the learning rate \cite{toulis2016towards,manogaran2018health}, which makes it more challenging to use for practitioners not skilled in optimization or deep learning. Because of these tuning issues, L-BFGS has been the second most popular fitting technique for logistic regression \cite{scikit-learn, sas2023manual}. Since, L-BFGS only requires storing a set of vectors whose size scales with the number of covariates, scaling issues typically arise when the system has large numbers of parameters, which makes the vectors stored and expensive to move\cite{gopal2013distributed}. These issues have been avoided by developing  distributed versions of the L-BFGS \cite{najafabadi2017large,gopal2013distributed} that while highly effective, require careful setup and choices to best align with the available architecture of the computer. 
+
+When the problem has $\ell_1$ or elastic net regularization the GLMNet algorithm has proven extremely effective owning to it reliance on coordinate descent, which can take advantage of the sparsity patterns associated with the $\ell_1$ penalty \cite{friedman2010regularization}. Most of the efficiencies for this method are designed to exploit sparsity in the solution, if this sparsity is not available then many of these efficiencies are lost. If only an $\ell_2$ penalty is included, many methods have been created including coordinate descent approaches \cite{friedman2010regularization}, L-BFGS like approaches \cite{najafabadi2017large,bollapragada2018subsampled}, and a trust region approach \cite{lin2008trust}, which solves the trust region problem using an Inexact Newton Method. The latter two approaches can be effective, provided that the number of parameters and number of examples does not grow so large that they are challenging to store in memory \cite{bollapragada2018subsampled}.  
+
+Randomized techniques have also been developed such as the subsampled hessian technique \cite{bollapragada2018subsampled,roosta2016sub}, which forms the hessian of the system using subsamples of the observations. However, despite the benefit from working with subsets of the data, these methods can also encounter inefficiencies when the system has a high number of covariates. This problem has recently been alleviated by double sketching, where a sample of the observations is taken to compute the hessian and a sample of the coordinates is updated \cite{shang2024accelerated}. Randomization can also be used to obtain an approximate solution rather than directly accelerating the optimization process. This is done in \cite{chowdhury2024provably} using approximate leverage scores to sample important observations from the dataset and then fitting the logistic regression on only those sampled values. While this approach can be computationally very efficient, by virtue of working with a smaller dataset, these benefits come at the cost of accuracy \cite{chowdhury2024provably}. Additionally, this technique is unable to effectively fit models when there are large numbers of covariates. 
+
+Our method lies at the intersection of these methods. Similar to the work of \cite{lin2008trust}, we use the Inexact-Newton framework, although instead of working in the trust region regime and explicitly forming the hessian, we solve the equivalent least squares problem. To solve this least squares problem, we utilize a randomized generalized version of the coordinate descent to solve the least squares problem rather than using coordinate descent to directly perform the optimization as is done in \cite{friedman2010regularization}. Further, rather performing randomized sampling of the observations as is done in \cite{bollapragada2018subsampled,roosta2016sub}, we randomly sample the covariates to generate updates to the least squares problem, although our method can be extended to allow for such sampling. By sequencing these operations correctly, we hope that we can limit accesses to the full matrix system, which at very large scales is an exceedingly expensive operation. By limiting these accesses, we in turn hope to develop a method that is efficient for general observation matrices with large numbers of covariates and observations.  With an understanding of where our methodology fits into the literature, we now begin discussing our proposed methodology. 
+
+%------------------------------------------------
+
+\section{Inexact Newton's method}
+
+Since we are focused on the logistic regression problem with a canonical link,  Gauss-Newton and Newton's method are equivalent; thus, we will focus on results for Newton's method \cite{nelder}. The idea of generating updates to Newton's method by solving the linear system inexactly was first considered in \cite{dembo} where they presented \cref{alg:ILR}.
+\begin{algorithm}
+    \caption{An Inexact Newton's method for logistic regression}
+    \label{alg:ILR}
+    \begin{algorithmic}[1]
+        \REQUIRE $\be_0 \mathbb{R}^{n}, \epsilon \in (0,1), \eta_k \in (0,1)$
+        \STATE $k = 0$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $B_k = \diag{\frac{\exp(-A\be_{k})}{(1+\exp(-A\be_{k}))^2}}$
+            \STATE Use a least squares solver to find some update $u_k$ such that
+            \begin{equation}
+                \begin{aligned}
+                    \left\|A^\top B_k Au_k + A^\top B_k \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}\right\|_2^2 < \eta_k^2 \|\nabla \ell(\be_k)\|_2^2
+                \end{aligned}
+            \end{equation}\label{alg:ILR:thres}
+            \STATE $\be_{k+1} \leftarrow \be_k + u_k$
+            \STATE $k = k+1$
+        \ENDWHILE
+    \end{algorithmic}
+\end{algorithm}
+From this algorithm they were additionally able to prove convergence of the method in the following theorem.
+\begin{theorem}[Theorem 2.3 \cite{dembo}]\label{thm:dembo2.3}
+    Assume $\eta_k \leq \eta_{\max} < t < 1$. There exists $\delta >0$ such that, if $\| \be_1 - \be^*\|_2^2 \leq \delta$, the sequence of iterates from \cref{alg:ILR}, $\{ \be_k\}$ converges to a stationary point $\be^*$. Moreover, the convergence is linear in the sense that 
+    \begin{equation}
+        \|\be_{k+1} - \be^*\|_{A^\top B^*A}^2 \leq t^2\|\be_k - \be^*\|_{A^\top B^*A}^2
+    \end{equation}
+\end{theorem}
+While the rate presented by this theorem is linear, they note in a corollary that the rate can be made super-linear if $\lim_{k \to \infty} \eta_k \to 0$ \cite[Collorary 3.5]{dembo}.  Overall, the takeaway is even if the least squares sub-problems are solved inexactly, rates of local convergence can be achieved that are only slightly slower than Newton's.
+%------------------------------------------------
+\section{An Algorithm for Inexact Newton's with IRRS} 
+\begin{algorithm}
+    \caption{IRRS modified Inexact Newton's method for logistic regression}
+    \label{alg:MILR}
+    \begin{algorithmic}[1]
+        \REQUIRE $\be_0 \in \mathbb{R}^{n}, \upsilon \in (0,1), \epsilon \in (0,1), \eta_k \in (0,1)$, $c \in (0,1)$, $\lambda \in \mathbb{N}$
+        \STATE $k = 0$
+        \WHILE{$\|\nabla \ell(\be_k)\|_2 > \epsilon$} 
+            \STATE $B_k = \diag{\frac{\exp(-A\be_{k})}{(1+\exp(-A\be_{k}))^2}}$
+            \STATE $\upsilon' = \eta_k^2 \|\nabla \ell(\be_k)\|_2^2 / \lambda$ \label{alg:MILR:thres}
+            \STATE Run \cref{algo:adaptive-window1} until stopping condition is satisfied with $\upsilon = \upsilon'$ \label{alg:MILR:IRRS} with $\lambda_1 = \lambda$
+            \begin{equation}
+                \begin{aligned}
+                    \left\|Au_k + \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}\right\|_{{B}_{k}}^2
+                \end{aligned}
+            \end{equation}
+            \IF{$\langle u_k, \nabla \ell(\be_k)\rangle < 0 $}\label{alg:MILR:dd_first}
+                \STATE Run line search to $\alpha_k$ that satisfies armijo conditions (first discussed \cite{armijo}).
+                \STATE $\be_{k+1} \leftarrow \be_k + \alpha_k u_k$
+                \STATE $k += 1$
+            \ELSE
+                \STATE $\upsilon' = c \upsilon$ \label{alg:MILR:updateeta}
+                \STATE Go back to line \ref{alg:MILR:IRRS}.
+            \ENDIF  \label{alg:MILR:dd_last}
+        \ENDWHILE
+    \end{algorithmic}
+\end{algorithm}
+
+To incorporate \cref{algo:adaptive-window1} into \cref{alg:ILR}, it is important to make modifications to ensure that the use of $\hat \rho_k^\lambda$ as an approximate progress estimator does not step outside of the $\delta$ ball from \cref{thm:dembo2.3}. The first of these modifications can be found on line \ref{alg:MILR:thres} where we reduce the threshold for stopping by the width of the moving average for IRRS. The second modification can be found on lines \ref{alg:MILR:dd_first} - \ref{alg:MILR:dd_last}, where we check that direction that we obtain is a descent direction.  If it is a descent direction, we run line search, and if it is not, we continue solving. It should be noted that in practice because of the conservativeness of the uncertainty quantification, implementations without these modifications still perform well as it is rare that the tracked IRRS algorithm, \cref{algo:adaptive-window1}, does not return a descent direction with appropriately scheduled stopping thresholds.
+
+\begin{remark}
+	If one wanted to use an outer-loop stopping metric like deviance that does not require the computation of the gradient of the logistic regression likelihood. They can equivalently check the condition presented in the following proposition and avoid the explicit computation of the gradient. This new computation is a $m$-dimensional subtraction and inner product and can therefore offer substantial cost savings.
+	\begin{proposition}
+    For $B_k$ defined in \cref{EQ:NLS} and $\nabla \ell(\be_k)$ defined in \cref{eq:log-grad}, if $r_k$ is the residual from IRRS corresponding to the direction $u_k$ then checking $\langle u_k \nabla \ell(\be_k) \rangle$ is equivalent to checking 
+    \begin{equation}
+        \left \langle r_k - B_k^{1/2} \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}, B_k^{1/2}\frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right \rangle.
+    \end{equation}
+\end{proposition}
+\begin{proof}
+    \begin{equation}
+        \begin{aligned}
+            &\left \langle r_k - B_k^{1/2} \frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}, B_k^{1/2}\frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right \rangle\\
+            &\quad \quad = \left \langle B_k^{1/2} A u_k, B_k^{1/2}\frac{y - \frac{1}{1+\exp(-A \beta_{k-1})}}{\frac{\exp(-A\beta_{k-1})}{(1+\exp(-A\beta_{k-1}))^2}}\right \rangle\\
+            &\quad \quad= \langle u_k, \nabla \ell( \be_k)\rangle,
+        \end{aligned}
+    \end{equation}
+    where the first equivalence comes from the definition $r_k$. The second equivalence comes from properties of the inner product and the definition of $\nabla \ell(\be_k)$.
+\end{proof}
+\end{remark}
+
+
+\section{Theoretical Validation of the Method}
+In this section, we wish to establish a global convergence result for \cref{alg:MILR} and obtain bounds on the expected local convergence rates.  Were we to stop using exact progress metrics obtaining these results would be straightforward, as we could guarantee the quality of the norm of the gradient of the least squares problem. Unfortunately, when we stop based on the estimated progress metric, $\hat \rho_k^\lambda$,  we are unable to ensure that $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 \leq \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$, as required in \cref{thm:dembo2.3}.  The lack of this guarantee forces us to consider the performance of \cref{alg:MILR} when $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 \leq \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$ and when $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 > \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$.  These proofs will make use of the local strong convexity of the logistic likelihood; thus, the biggest concern when considering these two possible scenarios is leaving that strongly convex region. To ensure this does not happen, we first prove that under a assumption that the level sets of the logistic regression likelihood function are bounded, which ensures that as long as the likelihood is strongly convex over the level set, and each iterate decreases the function value, then every iterate will remain within a strongly convex region.  We will then use this level set result to show that regardless of whether we made a correct stopping decision, the iterates from \cref{alg:MILR} are bounded and form an angle with the gradient bounded away from zero, gradient related, a condition which will ensure that Armijo step-size selection will result in globally convergent iterates. With the global convergence established, we will then obtain an expected local rate of convergence by showing that in the worse case scenario, if we stop and  $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 > \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$ is the case we will not move too far away from the solution. Then we will use the user defined probability that a stopping too early error, $\xi_{II}$, will occur to obtain the expected local rate of convergence.
+
+
+%This opens up the possibility that we take a step outside of the local strongly convex region. Thus, to ensure the convergence of \cref{alg:MILR}, we need to verify that checking the descent condition in \cref{alg:MILR:dd_stop} and running armijo will be sufficient to ensure we do not leave the ball. A simple condition to ensure this is for the logistic regression likelihood to have bounded level sets , $\max_{\|x\|_2} \{\|\beta\|_2: \ell(\beta) \leq \ell(\beta_0)\} < \infty$, as this will ensure that if we take a step that makes the objective smaller we will remain within the same level set, and thus any properties applying to the previous level set will still apply. Once, we have established the bounded level sets we will then derive a convergence proof by considering the scenario \cref{alg:MILR} stops with  $\|r_k\|_2^2 < \eta_k \|\nabla \ell(\beta_k)\|_2^2$ and when it does not. 
+
+\subsection{Global Convergence}
+As we noted in \cref{ch:track-and-stop}, there are several benefits from stopping based on the moving average of the gradients of the least squares problem rather than single observations of the gradient. Unfortunately, because there is no guarantee of monotonic decay of the norm of the gradient of the least squares problem, we must adjust our threshold to account for this averaging. This is done in the following lemma where we consider the equivalence of thresholds for partial sums of positive numbers.
+
+\begin{proposition}\label{prop:ma}
+    Let $\{x_i : i \in \{k -\lambda + 1, \dots, k\}, k \in \mathbb{N} \}$ be a sequence of positive real numbers and that we only observe $\sum_{i = k-\lambda+1}^k x_i / \lambda$, then  $\sum_{i = k-\lambda+1}^k x_i/\lambda < \zeta / \lambda$ implies $x_k \leq \zeta$ for any constant $\zeta$.
+\end{proposition}
+\begin{proof}
+    \begin{align}
+        &\frac{\sum_{i = k-\lambda+1}^k x_i}{\lambda} < \frac{\zeta}{\lambda}\\
+        &\Leftrightarrow \sum_{i = k-\lambda+1}^k x_i < \zeta\\
+        &\Leftrightarrow x_k < \zeta - \sum_{i=k-\lambda+1}^{k-1} x_i < \zeta.
+    \end{align}
+    where the last line uses the fact that all $x_i$s are positive.
+\end{proof}
+This allows us to conclude that by simply scaling the $\eta_k$s by $\lambda$, we ensure that if we were using the moving average of the expected gradients of the least squares problem, we would stop no earlier then the iteration  where $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 \leq \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$ were an exact estimator used. Thus, for now on when we discuss $\eta_k$ we are assuming that the choice of the quantity incorporates the scaling by $\lambda$.  Of course, in \cref{alg:MILR} we are using $\hat \rho_k^\lambda$ to estimate the moving average of the expected gradients which means that even if we meet this threshold we are still not guaranteed that our gradient at the iteration where we stop satisfies $\|\hess(\beta_k) u_k + \grad(\beta_k)\|_2^2 \leq \eta_k^2 \|\nabla \ell(\beta_k)\|_2^2$. To handle this potential mistake we will rely on the level sets being bounded, which requires the following proposition.
+%With this convention about $\eta_k$ established, we now move to our global convergence proof. For our proof of global convergence, we will rely on the level-sets of the logistic likelihood being bounded, whose proof requires the use of the following proposition,
+
+\begin{proposition}[Proposition 2.1.9 \cite{borwein2010convex}]\label{prop:borwein}
+    Let $D$ be a convex set. Suppose $f:D\rightarrow \real$ is a convex function. Then $f$ has bounded level sets if and only if 
+    \begin{equation}
+        \liminf_{\|x\| \rightarrow \infty} \frac{f(x)}{\|x\|} > 0.
+    \end{equation}
+\end{proposition}
+
+We can now verify the boundedness of the level sets by verifying that the logistic regression likelihood satisfies \cref{prop:borwein} in the following lemma.
+
+\begin{lemma}\label{lem:bounded-level-set}
+    If there is no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$ then $A_{i\cdot}^\top \beta \geq 0$, then 
+    \begin{equation}
+        \ell(\beta) =-\sum_{i=1}^m (1-y_i) \log \left(\frac{\exp(-A_{i\cdot}^\top \beta)}{1+\exp(-A_{i\cdot}^\top \beta)}\right) - y_i \log(1+\exp(-A_{i\cdot}^\top \beta))
+    \end{equation}
+    has bounded level sets.
+\end{lemma}
+\begin{proof}
+    We remind the reader that the log likelihood for logistic regression can be written in the following form
+    \begin{align}
+        \ell(\beta) &=-\sum_{i=1}^m (1-y_i) \log \left(\frac{\exp(-A_{i\cdot}^\top \beta)}{1+\exp(-A_{i\cdot}^\top \beta)}\right) - y_i \log(1+\exp(-A_{i\cdot}^\top \beta))\\
+        &=-\sum_{i=1}^m\log\left(\frac{\exp(-A_{i\cdot}^\top \beta)}{1+\exp(-A_{i\cdot}^\top \beta)}\right) + y_iA_{i\cdot}^\top \beta\\
+        &=\sum_{i=1}^m A_{i\cdot}^\top \beta + \log(1+\exp(-A_{i\cdot}^\top \beta)) - y_i A_{i\cdot}^\top \beta \\
+        &= \sum_{i=1}^m \|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i) + \log(1+\exp(-\|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i)))\\ 
+        &\quad \quad \quad \quad - y_i \|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i),\notag
+    \end{align}
+    where $\theta_i$ is the angle between $A_{i\cdot}$ and $\beta$. Now if consider $\ell(\beta) / \|\beta\|_2$ we have 
+    \begin{equation}
+        \frac{\ell(\beta)}{\|\beta\|_2} = \sum_{i=1}^m (1-y_i) \|A_{i\cdot}\|_2 \cos(\theta_i) + \frac{\log(1+\exp(-\|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i)))}{\|\beta\|_2}.
+    \end{equation}
+    From here,  lower bounds minimum can be obtained by considering two different scenarios. In the first scenario, $A_{i\cdot}^\top \beta \geq 0$, i.e. $\cos(\theta_i) \geq 0$, then if $o_i = |\cos(\theta_i)|$
+    \begin{align}
+            (1-y_i)& \|A_{i\cdot}\|_2 \cos(\theta_i) + \frac{\log(1+\exp(-\|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i)))}{\|\beta\|_2}\\
+          &= (1-y_i) o_i \|A_{i\cdot}\|_2 + \frac{\log(1+\exp(-o_i\|A_{i\cdot}\|_2 \|\beta\|_2))}{\|\beta\|_2}\\
+          &\geq (1-y_i) o_i\|A_{i\cdot}\|_2 \geq 0.
+    \end{align}
+
+    In the other scenario, $A_{i\cdot}^\top \beta < 0$,  i.e. $ \cos(\theta_i) < 0$
+        \begin{align}
+            (1-y_i)& \|A_{i\cdot}\|_2 \cos(\theta_i) + \frac{\log(1+\exp(-\|A_{i\cdot}\|_2 \|\beta\|_2\cos(\theta_i)))}{\|\beta\|_2}\\
+          &= (y_i - 1) o_i \|A_{i\cdot}\|_2 + \frac{\log(1+\exp(o_i\|A_{i\cdot}\|_2 \|\beta\|_2))}{\|\beta\|_2}\\
+          &\geq (y_i-1) o_i \|A_{i\cdot}\|_2 + o_i \|A_{i\cdot}\|_2\\
+          &=y_i o_i \|A_{i\cdot}\|_2 \geq 0.
+    \end{align}
+    Then if we let $o_i >0$ consider 
+    \begin{align}
+        \liminf_{\|x\| \rightarrow \infty} \frac{\ell(\beta)}{\|\beta\|_2} &\geq \liminf_{\|x\| \rightarrow \infty} \sum_{i=1}^m (1-y_i) o_i\|A_{i\cdot}\|_2 \mathbf{I}_{A_i^\top \beta \geq 0} + y_i o_i\|A_{i\cdot}\|_2 \mathbf{I}_{A_i^\top \beta < 0}\\
+        &\geq o_i  \|A_{i\cdot}\|_2 >0
+    \end{align}
+    where the last line comes from ensuring there is no $\beta$ such that for all $i\in\{1, \dots, m\}$, when $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and for all $i$s where $y_i = 1$ then $A_{i\cdot}^\top \beta \geq 0$. Assuring this is the case, ensures there is at least one non-zero term in the sum regardless of $\beta$. Thus, by applying \cref{prop:borwein}, we obtain the desired result.
+\end{proof}
+
+This lemma tells us that as long as our data is not linearly separable, our level sets will remain bounded.  The bounded level sets will ensure that if  the function value decreases at each iteration, then properties that held for the initial level set will continue to hold. This observation is vital for ensuring that we do not leave a strongly convex region, which for logistic regression only occurs when $\be_k \to \infty$,  in our expected convergence proof of \cref{alg:MILR}.
+
+Aside from bounded level sets, we also must ensure that the Armijo steps in \cref{alg:MILR} will converge to a stationary point. From \cite{BertsekasNonlinear99} this requires that we establish that the step direction $u_k$ from \cref{alg:MILR} are gradient related in the following sense.
+\begin{definition}\label{def:gradient-related}
+	For any subsequence $\{x_k\}_{k\in \mathcal{K}}$ that converges to a non-stationary point, the corresponding sequence $\{u_k\}_{k\in \mathcal{K}}$ is gradient related if it is bounded and satisfies 
+	\begin{equation}
+		\limsup_{k \rightarrow \infty, k\in \mathcal{K}}  \langle \grad(x_k), u_k\rangle < 0
+	\end{equation}
+	\cite{BertsekasNonlinear99}.
+\end{definition}
+As $u_k$ is random sequence, we must show this relationship holds almost surely. To accomplish this and gain intuition on how small $\eta_k$ needs to be, we first get a bound on $e_k = u_k + \hess(\be_k)^{-1} \grad(\be_k)$ when $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$, which we will use to find an upper bound $\bar \eta$  that will ensure we obtain a descent direction in this scenario.  Then we find a bound on $u_k$ to show that it satisfies the bounded aspect of \cref{def:gradient-related}. % Additionally, we will find a bound $e_k$ when we only know we have obtained a descent direction.
+%We will then use this bound to bound the magnitude of the random error that can be incurred in \cref{alg:MILR}. This will allow us to claim $u_k$ are gradient related. The bound on $e_k$ is obtained in the following lemma.  
+
+\begin{lemma}\label{lem:eta-bound}
+	Let $\be_k$ be in a level set, $\mathcal{H}$, such that for all $\be\in \mathcal{H}$, $\sigma_{\min} (\hess(\be)) \geq \mu$. If we let  $u_k$ be an update from \cref{alg:MILR} that satisfies $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$ and we define $e_k$ to be $e_k = u_k + \hess(\be_k)^{-1} \grad(\be_k)$ then
+	\begin{equation}
+		\|e_k\|_2 \leq \frac{\eta_k \|\grad(\beta_k)\|_2}{\mu}
+	\end{equation}
+\end{lemma}
+\begin{proof}
+\begin{equation}
+        \eta_k \|\grad(\beta_k)\|_2 \geq \|\hess(\be_k) u_k + \grad(\be_k)\|_2 = \| \hess(\be_k) e_k \|_2\\
+    \geq \mu \|e_k\|_2
+\end{equation}
+\end{proof}
+We can now find $\bar \eta$, an upper bound on $\eta_k$, under which we can ensure that by taking a step, $u_k$, that satisfies $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$ , we obtain a descent direction.
+\begin{lemma}\label{lem:descent}
+	Let $\be_k$ be in a level set, $\mathcal{H}$, such that for all $\be\in \mathcal{H}$, $\sigma_{\min} (\hess(\be)) \geq \mu$ and $\sigma_{\max} (\hess(\be)) \leq L_g$. If $\bar \eta<  \mu/L_g$ and if  $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$ then 
+	\begin{equation}
+	  \langle \grad(\be_k), u_k\rangle < 0
+	\end{equation}
+\end{lemma}
+\begin{proof}
+	\begin{align}
+        \langle \grad(\be_k), u_k\rangle &= \langle \grad(\be_k), -\hess(\be_k)^{-1}\grad(\be_k) + e_k \rangle <0 .
+    \end{align}
+    This is equivalent to showing that     
+    \begin{align}
+        \langle \grad(\be_k), \hess(\be_k)^{-1}\grad(\be) - e_k \rangle > 0.
+    \end{align}
+    Thus by using \cref{lem:eta-bound}, and that $\bar\eta < \mu/L_g$
+    \begin{align}
+        \langle \grad(\be_k), \hess(\be_k)^{-1}\grad(\be_k) - e_k \rangle &\geq \langle \grad(\be_k), \hess(\be_k)^{-1}\grad \rangle - \langle \grad(\be_k), e_k \rangle\\
+        &\geq \frac{\|\grad(\be_k)\|_2^2}{L_g} - \|\grad(\be_k)\|_2 \|e_k\|_2 \label{eq:eqivalence}\\
+        &\geq \frac{\|\grad(\be_k)\|_2^2}{L_g} - \frac{\bar\eta \|\grad(\be_k)\|^2_2 }{\mu} \\
+        &> \frac{\|\grad(\be_k)\|_2^2}{L_g} - \frac{\|\grad(\be_k)\|^2_2 }{L_g}\\
+        &=0
+    \end{align}
+\end{proof}
+This ensures that as long as we select $\eta_k \leq \bar \eta$ we will always obtain a descent direction when $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$. If we set $\eta_k > \bar \eta$, line \ref{alg:MILR:updateeta} of \cref{alg:MILR} ensures that we obtain a descent direction. With this established we next show that $u_k$ is bounded whether or not a stopping error is made. To do this we will rely on \cref{lemm:non-increasing} to show that in space of the optimality gap $u_k$ is bounded, for simplified analysis we assume that each IRRS call is initialized at the zero vector.
+
+% In the case where $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2$, we have that $\|e_k\|_2$ will still satisfy the following as long as $u_k$ satisfies the descent condition on line \ref{alg:MILR:dd_first} of \cref{alg:MILR}.  With this result established we must also show that $u_k$ is bounded. 
+\begin{lemma}\label{lem:bounded}
+	Let $\be_k$ be in a level set, $\mathcal{H}$, such that for all $\be\in \mathcal{H}$, $\sigma_{\min} (\hess(\be)) \geq \mu$. If we initialize each IRRS call at $u_{k_0} = 0$, with the double subscript representing the inner iteration then
+	\begin{equation}
+		\|u_k\|_2 \leq  \frac{\sqrt{(L_g^2 + L_g / \mu)}\|\be_k - \be^*\|_2}{\mu}
+	\end{equation}
+\end{lemma}
+\begin{proof}
+	First, for notational simplicity we let
+	\begin{equation}
+		w_k = \frac{Y - \frac{1}{1+\exp(-A \beta_{k})}}{\frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2}}.
+	\end{equation}
+	Additionally, we will remind the reader that if $B_k = \diag(\exp(-A\beta_{k})/(1+\exp(-A\beta_{k}))^2)$,
+	\begin{equation}
+		\grad(\be_k) = A^\top \left(Y -  \frac{1}{1+\exp(-A \beta_{k})}\right) = A^\top B_k w_k,
+	\end{equation}
+	that
+	\begin{equation}
+		\hess(\be_k) = A^\top \frac{\exp(-A\beta_{k})}{(1+\exp(-A\beta_{k}))^2} A= A^\top B_kA,
+	\end{equation}
+	and that $\|B_k^{1/2}\|_2 \leq \sqrt{L_g}$. Let $j'$ be the inner iteration where the IRRS solver is stopped, then
+	\begin{align}
+		\|u_{k_j}\|_2^2 &\leq \|u_{k_j} + (\hess(\be_k))^{-1} \grad(\be_k)\|_2^2 + \|(\hess(\be_k))^{-1} \grad(\be_k)\|_2^2\\
+		&\leq  \| (\hess(\be_k))^{-1} ( \hess(\be_k)u_k + \grad(\be_k)\|_2^2 + \frac{\|\grad(\be_k)\|_2^2}{\mu^2}\\
+		&\leq \frac{L_g \| (B_k^{1/2}Au_{k_{j'}} + B_k^{1/2}w_k)\|_2^2 +  \|\grad(\be_k)\|_2^2}{\mu^2}\\
+		&\leq \frac{L_g \| (B_k^{1/2}Au_{k_0} + B_k^{1/2}w_k)\|_2^2 +  \|\grad(\be_k)\|_2^2}{\mu^2}\label{eq:IRRSdec}\\
+		&\leq \frac{L_g \| \grad(\be_k) \|_2^2/ \mu +  \|\grad(\be_k)\|_2^2}{\mu^2}\label{eq:originstart}\\
+		&\leq \frac{(L_g^2 + L_g / \mu)\|\be_k - \be^*\|_2^2}{\mu^2}\label{eq:lipschitz}
+	\end{align}
+	where \cref{eq:IRRSdec} comes from the application of \cref{lemm:non-increasing}, \cref{eq:originstart} uses the simplification that each IRRS is initialized at the zero vector, and \cref{eq:lipschitz} comes from the Lipschitz continuity of the gradients.
+\end{proof}
+
+%\begin{lemma}\label{lem:bound_dd}
+%	Let $\be_k$ be in a level set, $\mathcal{H}$, such that for all $\be\in \mathcal{H}$, $\sigma_{\min} (\hess(\be)) \geq \mu$. If we let $e_k = u_k + \hess(\be_k)^{-1} \grad(\be_k)$ where $u_k$ is the update such that $ \langle u_k, \grad(\be_k)\rangle < 0$ then 
+%	\begin{equation}
+%		\|e_k\|_2 \leq \|\be_k - \be^*\|_2
+%	\end{equation}
+%\end{lemma}
+%\begin{proof}
+%Since \cref{eq:eqivalence} demonstrates that $ \frac{\|\grad(\be_k)\|_2^2}{L_g} > \|\grad(\be_k)\|_2 \|e_k\|_2$ implies that $\langle \grad(\be_k), -\hess(\be_k)^{-1}\grad + e_k \rangle < 0$,  then if
+%\begin{equation}
+%	\|e_k\|_2 <  \frac{\|\grad(\be_k)\|_2}{L_g} \leq \|\be_k - \be^*\|_2,
+%\end{equation}
+%where the left side inequality comes from the Lipschitz continuity of $\ell(\beta)$ and the stationarity at $\be^*$,  $\langle \grad(\be_k), -\hess(\be_k)^{-1}\grad + e_k \rangle < 0$.
+%\end{proof}
+%Using this lemma we bound $u_k$ for all $k$.
+%\begin{lemma}\label{lem:bounded}
+%	Under the conditions of \cref{lem:descent}. Let $R = \max_{\be \in  \mathcal{H}}  \|\be-\be^*\|_2$, then for all $u_k$ generated from \cref{alg:MILR},
+%	\begin{equation}
+%		\|u_k\|_2^2 \leq \left(1 + \frac{L_g}{\mu}\right)^2 R^2 
+%	\end{equation}
+%\end{lemma}
+%\begin{proof}
+%	Let $u_k = \hess(\be_k)^{-1}\grad(\be_k) + e_k$ where 
+%	 \begin{align}
+%        \|u_k\|_2^2 &= \langle-\hess(\be_k)^{-1}\grad(\be_k) + e_k, -\hess(\be_k)^{-1}\grad(\be_k) + e_k  \rangle\\
+%        &= \grad(\be_k)^\top \hess(\be_k)^{-2}\grad(\be_k) - 2\grad(\be_k)^\top \hess(x_k)^{-1}e_k + e_k^\top e_k\\
+%        &\leq \frac{\|\grad(\be_k)\|_2^2}{\mu^2} + 2\frac{\|\grad(\be_k)\|_2\|e_k\|_2}{\mu} + \|e_k\|_2^2\\
+%        &\leq \frac{L_g^2\| \be_k - \be^* \|_2^2}{\mu^2}+2\frac{L_g\|\be_k - \be^*\|_2}{\mu} + {\|\be_k - \be^*\|_2^2}\\
+%        & \leq \left(1 + \frac{L_g}{\mu}\right)^2 R^2 
+%    \end{align}
+%\end{proof}
+%With the boundedness of the updates $u_k$, we can now prove that the updates from \cref{alg:MILR} are almost surely gradient related.
+%Now using this $\bar \eta$
+%\begin{lemma}\label{lem:bounded}
+%	Under the conditions of \cref{lem:descent}. Let $R = \max_\be \|\be-\be^*\|_2$ for all $\be \in \mathcal{H}$ then for all $u_k$ generated from \cref{alg:MILR},
+%	\begin{equation}
+%		\|u_k\|_2^2 \leq  \frac{(1+\bar\eta)^2 R^2}{L^2}
+%	\end{equation}
+%\end{lemma}
+%\begin{proof}
+%	Let $u_k = \hess(\be_k)^{-1}\grad(\be_k) + e_k$ where 
+%	 \begin{align}
+%        \|u_k\|_2^2 &= \langle\hess(\be_k)^{-1}\grad(\be_k) + e_k, \hess(\be_k)^{-1}\grad(\be_k) + e_k  \rangle\\
+%        &= \grad(\be_k)^\top \hess(\be_k)^{-2}\grad(\be_k) + 2\grad(\be_k)^\top \hess(x_k)^{-1}e_k + e_k^\top e_k\\
+%        &\leq \frac{\|\grad(\be_k)\|_2^2}{L^2} + 2\frac{\eta \|\grad(\be_k)\|_2^2}{L^2} + \frac{\eta^2\|\grad(\be_k)\|_2^2}{L^2}\\
+%        &= \frac{(1+\bar\eta)^2 \|\grad(\be_k)\|_2^2}{L^2}\\
+%        &\leq \frac{(1+\bar\eta)^2 \|\be_k - \be^*\|_2^2}{L^2}\\
+%        &\leq \frac{(1+\bar\eta)^2 R^2}{L^2}
+%    \end{align}
+%\end{proof}
+
+With this bound we now can obtain that the $u_k$ generated from \cref{alg:MILR} is almost surely gradient related.
+\begin{lemma}\label{lem:grad_related}
+	Let $\be_k$ be in a level set, $\mathcal{H}$, such that for all $\be\in \mathcal{H}$, $\sigma_{\min} (\hess(\be)) \geq \mu$ and $\sigma_{\max} (\hess(\be)) \leq L_g$. If $\eta_k \leq \bar \eta$ and $u_k$ be generated according to \cref{alg:MILR} then if we let $\mathcal{K}$ denote the sequence of iterates generated by \cref{alg:MILR} and we have the non-stationary subsequence $\{\be_k\}_{k\in \mathcal{K}}$, for $\{u_k\}_{k\in \mathcal{K}}$ we have 
+	\begin{equation}
+		\pr\left(\limsup_{k \rightarrow \infty, k\in \mathcal{K}}  \langle \grad(\be_k), u_k\rangle < 0\right) = 1.
+	\end{equation}
+\end{lemma} 
+\begin{proof}
+To obtain this result  let $(\be_k)_{k \in \mathcal{K}}$ be a subsequence that converges to a non-stationary point.  Let $(u_k)_{k \in \mathcal{K}}$ be the corresponding updates. From \cref{lem:bounded}, we know that $(u_k)_{k \in \mathcal{K}}$ is bounded. 
+	To obtain that the inner product between the update step and the gradient is bounded away from zero, we need to consider two scenarios, one where \cref{alg:MILR} stops correctly i.e.  $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$ and one where it stops incorrectly i.e. $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2$. In the first scenario, \cref{lem:descent} and $\eta_k \leq \bar \eta$ gives us that 
+
+    \begin{equation}
+    \begin{aligned}
+    \pr\bigg(\limsup_{k \rightarrow \infty, k\in \mathcal{K}}&  \langle \grad(\be_k), -u_k\rangle < 0, \\
+    & \|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 < \eta_k^2 \|\grad(\be_k)\|_2^2\bigg) = 1.
+   \end{aligned}
+    \end{equation}
+    
+    
+    In the second scenario we have $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2$, but in this scenario we know from the condition on line \ref{alg:MILR:dd_first} that $ \langle \grad(\be_k), -u_k\rangle < 0$.  To ensure that the $\limsup$ of this sequence remains bounded we use the second Borel-Cantelli Lemma. Define
+    \begin{equation}
+    	E_k = \{\langle \grad(\be_k), -u_k\rangle < 0,\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2\}
+    \end{equation}
+    From the definition of the stopping criterion in \cref{stopping} of \cref{subsec:track-alg}, we know $\pr(E_k) = \xi_{II}$, further since each $u_k$ is generated by its own sequence of independent random matrices, $S_k$, we know that each $E_k$ is independent. Thus, since $\sum_{k=1}^\infty \pr(E_k) = \infty$, we know from the Second Borel-Cantelli that 
+    \begin{equation}
+    	\pr\left(\limsup_{k \rightarrow \infty, k\in \mathcal{K}} E_k\right) = 1.
+    \end{equation}
+    Using the law of total probability to combine the two scenarios gives us the desired result.
+\end{proof}
+
+With knowledge that the updates from \cref{alg:MILR} are gradient related, we can now use the following proposition from \cite{BertsekasNonlinear99} to obtain a global convergence result, which is stated immediately afterwards.
+
+\begin{proposition}[Proposition 1.2.1 \cite{BertsekasNonlinear99}] \label{prop:mijo_conv}
+	Let $\{\be_k\}$ be a sequence generated by a gradient related method, $\be_{k+1} = \be_k + \alpha_k u_k$, and assume $\{u_k\}$ is gradient related and $\alpha_k$ is chosen by the Armijo rule. Then every limit point of $\{\be_k\}$ is a stationary point.
+\end{proposition}
+
+\begin{theorem}
+	For a logistic likelihood function $\ell(\be)$ with observations $A$ and labels $y$ where there is no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$ then $A_{i\cdot}^\top \beta \geq 0$. Fix a point $\be_0$ let $\mu$ be the such that for all $\be \in \{\be : \ell(\be) < \ell(\be_0)\}, \sigma_{\min}(\hess(\be)) \geq \mu$. If $\be_0$ is updated according to \cref{alg:MILR},  then the sequence $\{\be_k\}$ converges to a stationary point, $\be^*$.
+\end{theorem}
+\begin{proof}
+Because the minimum singular value of the hessian of $\ell$ only becomes zero in the limit and the level sets are bounded from \cref{lem:bounded-level-set}, we know that for any $\|\be_0\|_2 < \infty$ we can find a $\mu$ such that for all $\be \in \{\be : \ell(\be) < \ell(\be_0)\}, \sigma_{\min}(\hess(\be)) \geq \mu$. The convergence to a global minimum follows immediately from the  \cref{lem:grad_related,prop:mijo_conv}.
+\end{proof}
+
+\section{Expected Local rate of Convergence}
+While we know that \cref{alg:MILR} will converge, we have no indication at what rate this convergence will occur. In an attempt to gain some insights into  the local convergence rate, we will attempt to find the expected local rate of convergence conditioned on the previous iterate.  The proof of the expected local rate of convergence will rely on \cref{lem:bounded-level-set} and the following lemma.
+
+\begin{lemma}[Lemma 4.1.12 \cite{dennis}]\label{lem:lip-hess}
+	Let $\grad(\be)$ be continuously differentiable in the open convex set $D \in \real^n$ and let $\hess(\be)$ be $L_h-$Lipschitz continuous at $\be$ in a neighborhood of $D$. Then for any $\be+u \in D$
+	\begin{equation}
+		\|\grad(\be+u) - \grad(\be) - \hess(\be)u\| \leq \frac{L_h}{2}\|u\|_2^2
+	\end{equation}
+\end{lemma}
+
+
+With this lemma we can now discuss the local expected convergence rate. To obtain this rate we will find $\ex[\|\be_{k+1} - \be^*\|_2 | \be_k]$. Finding this quantity will require us to again consider the two stopping scenarios, the first where we stop correctly, $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$, we will perform a standard analysis for Inexact Newton methods. In the second scenario, when $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2$, we will use the Armijo condition to ensure we do not leave a strongly convex region and show that  $\|\be_{k+1} - \be^*\|_2 \leq C\|\be_{k} - \be^*\|_2$ for some $C>0$.  
+%To handle the second part we will make use of the following theorem known as the capture theorem to ensure that the incorrect step does not increase $\|\be_{k+1} - \be^*\|_2$.
+%
+%\begin{theorem}[Capture Theorem \cite{BertsekasNonlinear99}]
+%Let $\ell$ be continuously differentiable and let $\{\be_k\}$ be a sequence satisfying $\ell(\be_{k+1}) \leq \ell(\be_k)$ for all $k$ and generated by a gradient method $\be_{k+1} = \be_k + \alpha_k u_k$, which is convergent in the sense that every limit point of sequences that it generates is a stationary point of $\ell$. Assume that there exists scalars $s>0$ and $c>0$ such that for all $k$ there holds $\alpha_k \leq 0$, $\|u_k\|_2 \leq c \|\grad(x_k)\|_2$. Let $x^*$ be a local minimum of $\ell$, which is the only stationary point of $\ell$ within some open set. Then there exists an open set $D$ containg $\be^*$ such that if $\be_{k'} \in D$ for some $k' \geq 0$, then $\be_k \in D$ for all $k \geq k'$ and $\{\be_k\} \rightarrow \be^*$. Further more, given any scalar $\epsilon' > 0$, the set $D$ can be chosen so that $\|\be-\be^*\|_2 \leq \epsilon'$ for all $\be \in D$.
+%\end{theorem}
+%
+%The idea behind this theorem is that the for a set of updates satisfying Armijo for instance we can define a set such that all future iterates remain within some $\epsilon$ distance of a local minimum. This will be useful in our expected 
+
+\begin{theorem}
+    For a logistic likelihood function $\ell(\be)$ with observations $A$ and labels $y$ such that there is no $\beta$ such that when  $y_i = 0$ then $A_{i\cdot}^\top \beta < 0$ and when $y_i = 1$  then $A_{i\cdot}^\top \beta \geq 0$. For $\be_0$ chosen such that for small enough $\delta$, $\|\be_0 - \be^*\|_2< \delta$. We let $\mu$ be such that for all $\be \in \{\be : \ell(\be) < \ell(\be_0)\}, \sigma_{\min}(\hess(\be)) \geq \mu$, $\eta_k < \bar \eta = c \mu / L_g$ for $0 < c < 1$, $L_g$ be the Lipschitz parameter for the gradients, and $L_h$ be the Lipschitz parameter for the hessian. If we choose $\xi_{II} < (1- c )\mu/((1- c )\mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu})$ and update $\be_0$ according to \cref{alg:MILR}  then 
+	\begin{small}
+	\begin{equation}
+	\begin{aligned}
+	\ex[\|\be_{k+1} - \be^*\|_{2} | \be_{k}]&\leq \left( \frac{\eta_k L_g + \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g/\mu} - \eta_k L_g \right)}{\mu} \right)\|\be_k - \be^*\|_2 \\
+	%&=  \left(\frac{\eta_kL_g - \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu} + \eta_k L_g \right)}{\mu}\right)\right) \|\be_k - \be^*\|_2 \\
+	& \quad \quad + \frac{L_h(1 - \xi_{II})}{2\mu}\|\be_k - \be^*\|_2^2. 
+	\end{aligned}
+	\end{equation}
+	\end{small}
+\end{theorem}
+\begin{proof}
+ To obtain the local rate we first note that by using Armijo step size selection we ensure $\ell(\be_k) > \ell(\be_{k+1})$, which when combined with \cref{lem:bounded-level-set} ensures that $ \sigma_{\min}(\hess(\be_k)) \geq \mu$ holds for all $k$. Now we consider two scenarios the one where IRRS is stopped and $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 \leq \eta_k^2 \|\grad(\be_k)\|_2^2$ and the one where IRRS is stopped and $\|\hess(\be_k)u_k + \grad(\be_k)\|_2^2 > \eta_k^2 \|\grad(\be_k)\|_2^2$. In the first scenario, we note that  we use induction
+ \begin{small}
+\begin{align}
+    \be_{k+1} - \be^* &= \be_k + u_k - \be^*\\
+    &= \be_k - \hess(\be_{k})^{-1} \grad(\be_k) + e_k - \be^*\\
+    & = \hess(\be_{k})^{-1}(-  \grad(\be_k) + \hess(\be_k)e_k + \hess(\be_k)(\be_k - \be^*))\\
+    & = \hess(\be_{k})^{-1}(\hess(\be_k)u_k + \grad(\be_k) +\grad(\be^*) - \grad(\be_k)\\
+    & \quad \quad - \hess(\be_k)( \be^*- \be_k))\notag
+\end{align}
+\end{small}
+Taking the norms of both sides we get 
+\begin{small}
+\begin{align}
+ 	\|\be_{k+1} - \be^*\|_2 &= \|\hess(\be_{k})^{-1}(\hess(\be_k)u_k + \grad(\be_k)  \\
+ 	&\quad \quad +\grad(\be^*) - \grad(\be_k) - \hess(\be_k)( \be^*- \be_k)) \|_2\\
+ 	&\leq \|\hess(\be_{k})^{-1}\|_2 (\|\hess(\be_k)u_k + \grad(\be_k)\|_2\\
+ 	&\quad \quad +\|\grad(\be^*) - \grad(x_k) - \hess(\be_k)( \be^*- \be_k)) \|_2\\
+ 	&\leq \frac{1}{\mu} (\eta_k\|\grad(\be_k)\|_2 + \|\grad(\be^*) - \grad(\be_k) - \hess(\be_k)( \be^*- \be_k) \|_2)\\
+ 	&\leq \frac{1}{\mu} (\eta_k L_g\|\be_k - \be^*\|_2 +\frac{L_h}{2}\|\be_k - \be^*\|_2^2)
+\end{align}
+\end{small}
+where the last line comes from applying \cref{lem:lip-hess}. In the second scenario where we only know that we have obtained a descent direction let $\bar \alpha = \max_k \alpha_k$ we have
+\begin{small}
+\begin{align}
+	\|\be_{k+1} - \be^*\|_2 &= \|\be_k + \alpha_k u_k - \be^*\|_2\\
+	&\leq \|\be_k - \be^*\|_2 + \alpha_k \|u_k\|_2 \\
+	& \leq  \|\be_k - \be^*\|_2  + \bar \alpha \frac{\sqrt{(L_g^2 + L_g / \mu)}}{\mu} \|\be_k - \be^*\|_2\\
+	&=\left(1 + \bar \alpha \frac{\sqrt{L_g^2 + L_g / \mu}}{\mu}\right) \|\be_k - \be^*\|_2,
+\end{align}
+\end{small}
+where the second to last line comes from \cref{lem:bounded}.
+As we know from  \cref{stopping} of \cref{subsec:track-alg}, the second scenario only occurs when we make a stopping too early error, which will occur in \cref{alg:MILR} with a probability $\xi_{II}$, the first scenario occurs with probability  $1 - \xi_{II}$. With these probabilities we can then bound the expectation conditioned on $\be_k$ as 
+\begin{small}
+\begin{align}
+	\ex[\|\be_{k+1} - \be^*\|_{2} | \be_{k}] & \leq \frac{(1- \xi_{II})}{\mu} \left(\eta_k L_g\|\be_k - \be^*\|_2+\frac{L_h}{2}\|\be_k - \be^*\|_2^2\right) \\
+	& \quad \quad + \xi_{II}\left(1 + \bar \alpha \frac{\sqrt{L_g^2 + L_g / \mu}}{\mu}\right) \|\be_k - \be^*\|_2 \\
+	&=\left( \frac{\eta_k L_g + \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g/\mu} - \eta_k L_g \right)}{\mu} \right)\|\be_k - \be^*\|_2 \notag\\
+	%&=  \left(\frac{\eta_kL_g - \xi_{II} \left( \mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu} + \eta_k L_g \right)}{\mu}\right)\right) \|\be_k - \be^*\|_2 \\
+	& \quad \quad + \frac{L_h(1 - \xi_{II})}{2\mu}\|\be_k - \be^*\|_2^2. 
+\end{align}
+\end{small}
+Where the coefficient on the first term can be seen to be less than one by plugging $\eta_k \leq c \mu/L_g$ and $\xi_{II} < (1- c )\mu/((1- c )\mu + \bar \alpha \sqrt{L_g^2 + L_g / \mu})$ 
+\end{proof}
+This lemma demonstrates is that by controlling $\xi_{II}$, \cref{alg:MILR} is able to achieve a performance that in expectation is only slightly worse than \cref{alg:ILR}. It should also be noted that in practice, the true rate of stopping too early is typically much lower than $\xi_{II}$ meaning that \cref{alg:MILR} will typically outperform this expected rate.
+
+\section{Experiments}
+For our experiments, we are interested in demonstrating the potential benefits of \cref{alg:MILR} over the Gauss-Newton method with Gentleman's as an inner solver. To do this we first show that the methods perform similarly on small-scale problems, and then show the substantial benefits on larger scale problems. For all experiments, our hyper-parameter choices are the same. For the IRRS parameters, we have $(\lambda, \xi_{i}, \delta_{I}, \xi_{II}, \delta_{II}) = (30, .05, .9, .05, .1)$. For stopping threshold of IRRS, we have for each outer least squares problem, $k+1$, $\upsilon_{k+1} = \eta_k^2\|\grad(\beta_{k})\|_2^2$ where $\eta_1 = 0.1/\lambda$ and $\eta_k = (0.1)^k \eta_0$. For the IRRS sketching procedure, we used random cyclic block coordinate descent sketching. For the Armijo line search, we start with $\alpha _1= 1$ and use the recursion $\alpha_i = \alpha_{i-1} / 2$ until we have $\ell(\beta_{k}  + \alpha_i u_k) < \ell(\beta_k) - .9 \alpha_i \langle \grad(\beta_k), u_k \rangle$. Additionally, all experiments were run on a desktop with 64GB of memory and a Ryzen 9  7900x - 12 Core processor. 
+
+In the first experiment, we aimed to verify that \cref{alg:MILR} produced a comparable solution to the exact Gauss-Newton method and examine the scaling of both methods as the column dimension grows. To do this, we use a Gaussian matrix with mean zero variance one entries, to generate a simulated logistic regression problem. It is important to note that this matrix is well-conditioned and thus the results will not directly translate to real-life datasets; however, this experiment will demonstrate the potential of  \cref{alg:MILR}. For this experiment, we start by fitting a logistic regression with $200$ columns and double the dimension until the columns dimension reaches $6,400$. On each of these test problems, we use IRRS with a block size of 20, max inner iterations of 800, and max outer iterations of $100$, while exact Gauss-Newton version had a max number of outer iterations of $100$. We stop both solvers once the norm gradient of the negative log likelihood reaches $1 \times 10^{-8}$. The results from this experiment are displayed in 
+\cref{fig:sm-glm-sc}.
+
+\begin{figure}
+	\centering
+	\input{./plots/Chapter07/small_scale.tex}
+	\caption{Plot of results from a scaling test on a Gaussian matrix with 10,000 rows. Here we vary the columns from 200 to 6,400 by doubling. The comparison is between an exact Guass-Newton implementation and \cref{alg:MILR}. The lop left shows the norm of residual of the negative log-likelihood at the time of stopping, the top right shows the number of iterations performed, and the bottom plot shows the computational time of each method on the problem.}
+	\label{fig:sm-glm-sc}
+\end{figure}
+
+From \cref{fig:sm-glm-sc}, we can see first that although both methods typically reach the outer stopping criterion after the same number of iterations, the actual value of that gradient that surpasses this threshold is slightly different. This is a function of the two methods taking different paths to the solution because of the inexact stopping, but this gap is not wide enough to think that the solutions generated are meaningfully different. An interesting observation is that after the system has about 800 columns we see no increase in computational cost for inexact version, \cref{alg:MILR}, while exact method continues to have an increasing computational time. The reason for this constant scaling is that each inner iteration hits its max iteration limit before it reaches the scheduled solution quality threshold. The fact that the gradient being achieved is similar between the methods indicates that the choice of solution quality schedule, $\eta_k$, is more aggressive than necessary. This observation points to more work needing to be done to better inform the scheduling choice. 
+
+For the large-scale experiments we consider two test matrices with $100,000$ rows and either $10,000$ or $20,000$ columns, which is equivalent to matrices of about $7.5$ GB and $15$ GB in size respectively. To generate our test problems we generate observations by concatenating two Gaussian matrices, one with entries that have a variance of $0.0001$ and one with a variance of $10000$. This results in test matrices that have condition numbers of around $1 \times 10^5$. For the inexact method, IRRS was run with a block size of $20$, max inner iterations of $2000$, and max outer iterations of $100$. The exact method was run with a max outer iterations of $160$. 
+\begin{table}[!h]
+    \caption{Timing results from a 100,000 row matrix for Logistic Regression}
+   \label{table-glm-solvetimes}
+    \centering
+    \begin{tabular}{lllll}
+        \toprule
+        \textbf{Method} & \textbf{Number of Columns} &  \textbf{Iterations}& \textbf{Gradient}&\textbf{Time}\\
+        \midrule
+         Gauss-Newton & $10,000$ & $36$ &$6.5\times10^{-9}$& $6,233.96$ secs\\
+          Inexact & $10,000$ & $100$ & $5.3\times10^{-8}$& $2,041.87$ secs\\ 
+          Gauss-Newton & $20,000$ & $100$ & $3.5\times10^{-8}$& $76,824.42$ secs\\
+          Inexact & $20,000$ & $100$ & $3.0\times10^{-7}$& $1,949.28$ secs\\ 
+        \bottomrule
+    \end{tabular} 
+  \end{table}
+The results from these experiments can be seen in \cref{table-glm-solvetimes}. From these results, we can see that \cref{alg:MILR} drastically outperforms the exact solver. It is important to note that the IRRS solver reached its max iteration limit rather than its solution quality threshold, and despite this was able to obtain a similar quality of solution as the exact version in close to 1/30 of the computational time at the 20,000 columns example.  Overall, these results indicate that while \cref{alg:MILR} works, a lot of work needs to be done to fine tune the details in order for it to be useful for practitioners in the scientific and industrial communities.
+
+\subsection{Positive p53 Cancer regions}
+For our real data we use the p53 mutant dataset \cite{p53mutant}, which features mutations of the tumor suppressor protein p53 and has the goal of identifying mutations that reactivate the p53 protein \cite{Danziger2009PredictingPP}. For the experiment we used the K8 dataset, which features all 35,000 observations of the mutations, classified by whether they were active or cancerous \cite{p53mutant}. To make this distinction we rely on 5,408 covariates, of which 4,826 of which represent 2D electrostatic and surface based features and the remainder are 3D-distance based features. We fit a logistic regression model with the exact Gauss-Newton method with a Gentleman's inner solver, and compare it to \cref{alg:MILR}, where we use coordinate descent with a block size of 20, a max inner iterations of 3000. Both methods had a max outer iteration of 400 and were stopped when the norm of the gradient of the negative log-likelihood of logistic regression fell below $1\times 10^{-7}$. The results from these experiments are displayed in \cref{table-p53-solvetimes}.
+
+\begin{table}[!h]
+    \caption{Timing comparison on p53 dataset}
+   \label{table-p53-solvetimes}
+    \centering
+    \begin{tabular}{lllll}
+        \toprule
+        \textbf{Method} & \textbf{Iterations}& \textbf{Gradient}&\textbf{Time}\\
+        \midrule
+         Gauss-Newton & $32$ &$7.68\times10^{-8}$& $533.68$ secs\\
+         Inexact & $39$ & $7.05\times10^{-8}$& $320.42$ secs\\ 
+        \bottomrule
+    \end{tabular} 
+  \end{table}
+
+As can be seen in \cref{table-p53-solvetimes}, the IRRS version is able to achieve roughly the same solution quality as the exact method, as both methods perfectly fit the data, in a little more than half the time. As noted in the other methods, the inexact method was again able to achieve these results with the IRRS solver mainly stopping because of the max iteration threshold rather than scheduling threshold. This just further emphasizes that there is a lot of work to be done to determine an appropriate scheduling method for these Inexact Gauss-Newton techniques. Overall that these benefits were able to be achieved by IRRS over the standard method without an overly large dataset demonstrates that this type of method, with some fine tuning, have a reasonably strong potential to offer benefits in the logistic regression context. 
+
+
+%First, we must show that \cref{alg:MILR:thres} to check $\rho_k^\lambda$ is equivalent to checking \cref{alg:ILR:thres}. Then because \cref{alg:MILR:dd_stop} ensures we do not leave the $\omega$ ball from \cref{thm:dembo2.3}, we must the prove the almost surely stopping based on $\hat \rho_k^\lambda$ with result in a sequence of progress improvements that converges the sequence of improvements generated in \cref{alg:ILR}. This will be done by defining a supermartingale and using Doobs results. 
+%
+%In practice, if $\eta_k \to 0$ this downscaling of $\eta_k$ by the width of the moving average can be avoided, from a theoretical perspective this result is important to be able to establish the second more important adjustment to $\eta_k$ to ensure that \cref{alg:IRRL} converges almost surely with the the use of $\tilde \rho_k^\lambda$ as an estimator for $\rho_k^\lambda$. To establish this result we work from the perspective that if on a particular iteration, $i$, stopping based on $\rho_k^\lambda$ achieves an amount of progress of $t_i$ then stopping on $\hat \rho_k^\lambda$ will result in an amount of progress equivalent to $t_i + \psi_i$ where $\psi_i = C(\rho_k^\lambda - \hat \rho_k^\lambda)$ for some constant $C$. We then wish to show $\prod_{i=1}^n (t_i + \psi_i)$ converges in almost surely to $\prod_{i=1}^n t_i$ through the use of Doob's supermartingale convergence theorem namely
+%\begin{theorem}[Theorem 4.2.12 \cite{williams1991prob}]\label{thm:doobs}
+%    Let $z$ be a supermartingale bounded in $\mathcal{L}^1: \sup_n \ex[|z_n|] < \infty$. Then almost surely $z_{\infty} = \lim_{n \to \infty} z_n$ exists and is finite. For definiteness we define $z_{\infty}(w) = \lim\sup z_n(w), \forall w,$ so that $z_\infty$ is $\mathcal{F}_\infty$ and $z_\infty = \lim z_n$, almost surely.
+%\end{theorem}
+%
+%To use \cref{thm:doobs}, we will show that when $\psi_i \sim \text{SE}(\sigma /n, \omega/n)$ it is a supermartingale, which will allow us to apply \cref{thm:doobs}. Before we apply \cref{thm:doobs} we will first prove that $\prod_{i=1}^n (t_i + \psi_i)$ converges in probability to  $\prod_{i=1}^n t_i$ and make use of the fact that almost sure convergence inmplies all subsequence converge almost surely with
+%\begin{theorem}[Theorem 1.8 (vi) \cite{shao1999Math}]
+%    If $z_n$ converges in probability to $z$ there exists a subsequence $\{z_{n_j}, j\in\mathbb{N}\}$ such that $z_{n_j}$ converges almost surely to $z$.
+%\end{theorem}
+%to show that the quantity that $\prod_{i=1}^n (t_i + \psi_i)$ converges to almost surely is $\prod_{i=1}^n (t_i + \psi_i)$. 
+%
+%First we show that $\prod_{i=1}^n (t_i + \psi_i)$ is a supermartingale, which requires checking that the supermartingale definition holds.
+%\begin{lemma}\label{lemma:sup-martingale}
+%    Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$, let $\psi_n$ be a centered random variables such that $\psi_n \sim \text{SE}(\sigma/n,\omega/n)$, and let $\mathcal{F}_n$ up to $n$ be a filtration then $\prod_{i=1}^n (t_i + \psi_i)$ is a super-martingale.
+%\end{lemma}
+%\begin{proof}
+%    \textbf{Adaptiveness:} The apdaptiveness condition is obvious from the definition of $\prod_{i=1}^n (t_i + \psi_i)$.
+%
+%    \textbf{Finite absolute Expectation:} To prove $\ex[|\prod_{i=1}^n (t_i + \psi_i)|] < \infty$ we first find $\ex[|\psi_n|]:$
+%    \begin{align}
+%        \ex[|\psi_n|] &= 2 \int_{0}^\infty \exp\left(- \min\left\{\frac{n^2 \psi_n^2}{2\sigma^2},\frac{n \psi_n}{2 \omega}\right\} \right)\psi_n\\
+%        &\leq 2 \left(\int_{0}^\infty \exp\left(- \frac{n^2 \psi_n^2}{2\sigma^2} \right) d\psi_n + \int_{0}^\infty \exp\left( -\frac{n \psi_n}{2 \omega} \right) d\psi_n \right)\\
+%        &\leq 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{n} + \frac{2\omega}{n}\right)
+%    \end{align}
+%    Next we note that for all $n> \frac{2 \left(\sqrt{\frac{2}{\pi}}\sigma + 2\omega\right)}{(1-t_{\max})}$ then $t_n + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{n} + \frac{2\omega}{n}\right) < 1$. With these two facts established we then use Cauchy-Schwarz and the triangle inequality to
+%    \begin{align}
+%        \ex\left[\left|\prod_{i=1}^n (t_i + \psi_i)\right|\right] &\leq \prod_{i=1}^n (t_i + \ex[|\psi_i|])\\
+%        &\leq \prod_{i=1}^n \left(t_i + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{i} + \frac{2\omega}{i}\right)\right) \\
+%        &\leq \prod_{i=1}^{n'} \left(t_i + 2 \left(\sqrt{\frac{2}{\pi}}\frac{\sigma}{i} + \frac{2\omega}{i}\right)\right), \label{lemma:sup-martingale:eq-bound}
+%    \end{align}
+%    where $n' = \min_{i\in \mathbb{N}} \left\{i : i > \frac{2 \left(\sqrt{\frac{2}{\pi}}\sigma + 2\omega\right)}{(1-t_{\max})}\right\}$. Since, \cref{lemma:sup-martingale:eq-bound} is a finite product of finite entries it is finite and thus we can conclude that $\ex[|\prod_{i=1}^n (t_i + \psi_i)|]<\infty$ for all $n \in \mathbb{N}$.
+%
+%    \textbf{Super-martingale Property:}
+%    \begin{align}
+%        \ex\left[\prod_{i=1}^n (t_i + \psi_i) \bigg| \mathcal{F}_{n-1}\right] &=\prod_{i=1}^{n-1}(t_i+\psi_i)\ex\left[(t_n + \psi_n) \bigg| \mathcal{F}_{n-1}\right] \\
+%        &=t_n\prod_{i=1}^{n-1}(t_i+\psi_i) \leq \prod_{i=1}^{n-1}(t_i + \psi_i)
+%    \end{align}
+%    This gives us the super-martingale property.
+%\end{proof}
+%We now prove almost sure convergence of $\prod_{i=1}^n (t_i + \psi_i)$ to $\prod_{i=1}^n t_i$. 
+%\begin{lemma}\label{lemma:prod_conv}
+%    Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$ and let $\psi_i$ be random variable such that $\ex[\psi_i] = 0$ and $\ex[\psi_i^2] = c^2/i^2$ for a constant $c$
+%    \begin{equation}
+%        \lim_{n\to \infty} \mathbb{P}\left(\left|\prod_{i=0}^n (t_i + \psi_i) - \prod_{i=0}^n t_i \right| > \epsilon \right) = 0
+%    \end{equation}
+%\end{lemma}
+%\begin{proof}
+%    From the triangle and markov's inequalities we have that
+%    \begin{align}
+%        \lim_{n\to \infty} &\mathbb{P}\left(\left|\prod_{i=0}^n (t_i + \psi_i) - \prod_{i=1}^n t_i \right| > \epsilon \right)\\
+%        &\leq \lim_{n\to \infty} \frac{\ex\left[\prod_{i=1}^n (t_i +\epsilon_i)^2\right] + \prod_{i=1}^n t^2_i}{\epsilon^2}\\
+%        &\leq \lim_{n\to \infty} \frac{\prod_{i=1}^n (t_i^2 + 2\ex[t_i\psi_i] + \ex[\epsilon_i^2]) + \prod_{i=1}^n t^2_i}{\epsilon^2}\label{lemma:prod_conv:it-cauchy}\\
+%        &\leq \lim_{n\to \infty} \frac{\prod_{i=1}^n (t_i^2 + c^2/i^2) + \prod_{i=1}^n t^2_i}{\epsilon^2}, \label{lemma:prod_conv:eq-expect}
+%    \end{align}
+%    where \cref{lemma:prod_conv:it-cauchy} comes from iterative use of Cauchy-Schwarz inequality and \cref{lemma:prod_conv:eq-expect} comes from the assumptions about $\sigma^2$. Noting that all $t_i \leq t_{\max}$ gives the desired result.
+%\end{proof}
+%\begin{theorem}
+%Let $t_i \in (0,t_{\max}),\text{ } \forall i \in \mathbb{N}$ where $t_{\max} < 1$, let $\psi_n$ be a centered random variables such that $\psi_n \sim \text{SE}(\sigma/n,\omega/n)$, then $\prod_{i}^n (t_i+\psi_i) \xrightarrow{a.s.} \prod_{i}^n t_i$.
+%\end{theorem}
+%\begin{proof}
+%    From \cref{lemma:sup-martingale}, we know that $\prod_{i}^n (t_i+\psi_i)$ is a super martingale, and from \cref{lemma:sup-martingale:eq-bound} we know that $\sup_n \ex\left[\left|\prod_{i=1}^n (t_i + \psi_i)\right|\right]$ is finite. This allows us to apply Doob's Martingale Convergence theorem and conclude there is a random variable $X_{\infty}$ s.t. $\lim_{n \to \infty} \prod_{i=1}^n (t_i + \psi_i) = X_{\infty}$. To obtain the conclusion we need to find a sub-sequence that converges to $\lim_{n \to \infty} t_i$ almost surely and this will imply all sub-sequences converge to $\lim_{n \to \infty} t_i$. From \cref{lemma:prod_conv} we have that $\prod_{i}^n (t_i+\psi_i) \xrightarrow{prob} \prod_{i}^n t_i$, and we know that this implies that one sub-sequence converges almost surely. Taking that sub-sequence gives us the desired result.
+%\end{proof}
+%

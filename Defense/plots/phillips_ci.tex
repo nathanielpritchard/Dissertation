@@ -1,0 +1,48 @@
+\pgfdeclarelayer{background}
+\pgfdeclarelayer{foreground}
+\pgfsetlayers{background,main,foreground}
+\begin{tikzpicture}
+      %\pgfplotsset{/pgfplots/layers/mylayer/.define layer set=
+    %{axis background,axis grid,main,axis ticks,axis lines,axis tick labels,%
+    %axis descriptions,axis foreground}
+    %{/pgfplots/layers/standard}
+    %}
+    %\pgfplotsset{set layers=mylayer}%
+
+    %\pgfplotsset{/dummy/workaround/.style={/pgfplots/axis on top}}
+    \begin{axis}[
+        %ymode = log,
+        width = .9\textwidth,
+        height = .65\textheight,
+        every axis plot/.append style={ultra thick},
+        ymode = log,
+        %xmode = log,
+        xlabel = {Iteration},
+        ylabel = {$\|.\|_2^2$ of Gradient},
+        title = {Uncertainty Set for Phillips matrix with Gaussian Sampling ($\lambda = 100$)},
+        legend style = {font = \small},
+        legend pos = north east,
+        label style={font=\small},
+        title style={font=\small},
+        xtick pos=bottom,
+	ytick pos=left,
+		xtick align = outside,
+	ytick align = outside,
+        ylabel style = {yshift = .4cm},
+        xlabel style = {yshift = -.1cm},  
+        tick label style={font=\small}]
+        \begin{pgfonlayer}{background}
+            \addplot[black, no marks, opacity = .4, line width = .2 mm, on layer = background,restrict x to domain =3000:5000] table [x = Iteration, y = Upper_est, col sep=comma]{./csvs/phillips.csv};
+            \addplot[black, no marks, opacity =.4, line width = .2 mm, on layer = background, restrict x to domain =3000:5000] table [x = Iteration, y = Lower_est, col sep=comma]{./csvs/phillips.csv};
+            \addplot[mynavy, no marks,  line width = .2 mm, on layer = background, restrict x to domain =3000:5000] table [x = Iteration, y = Mov_Obs_Res, col sep=comma]{./csvs/phillips.csv};
+            \addplot[myred, no marks,line width = .2 mm, on layer = background, restrict x to domain =3000:5000] table [x = Iteration, y = Mov_True_Res, col sep=comma]{./csvs/phillips.csv};
+        \end{pgfonlayer}
+        %begin{pgfonlayer}{foreground}
+            %\draw[black,ultra thick, on layer = foreground] (1000,8e-7) -- (1000,1e-5);
+        %\draw[black,ultra thick, on layer = foreground] (988,1e-5) -- (1025,1e-5); 
+        %\end{pgfonlayer}
+         
+        \legend{,,\tiny $\hat \rho_k^{100}$,\tiny $\rho_k^{100}$};
+        
+    \end{axis}
+\end{tikzpicture}

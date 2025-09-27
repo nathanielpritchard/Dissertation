@@ -1,0 +1,55 @@
+
+
+%\begin{tikzpicture}%[spy using outlines={circle, magnification=2, connect spies}]
+%    \begin{axis}[
+%        ymode = log,
+%        width = .45 \textwidth,
+%        height = .19 \textheight,
+%        every axis plot/.append style={ultra thick},
+%        xlabel = {Interation},
+%        ylabel = {$\tilde \rho_k^\lambda$},
+%        title = {Credible interval for $\rho_k^\lambda$},
+%        legend style = {font = \tiny},
+%        label style={font=\tiny},
+%        title style={font=\tiny},
+%        ylabel style = {yshift = -.25cm},
+%        xlabel style = {yshift = .2cm},  
+%        tick label style={font=\tiny}]
+%        \addplot[black] table[x = Iteration, y = up, col sep=comma, mark = none]{./csvs/big.csv}; 
+%        \addplot[black] table [x = Iteration, y = low, col sep=comma, mark = none]{./csvs/big.csv};
+%        \addplot[green!60!black, mark = none] table [x = Iteration, y = rho, col sep=comma]{./csvs/big.csv};
+        %\coordinate (spypoint) at (axis cs:70000,7000);
+        %\coordinate (magnifyglass) at (axis cs:200000,1e20);
+        
+        %\legend{Sketched Gradient, True Gradient, Avg Gradient}
+ %   \end{axis}
+    %\spy [black, size = 1.5cm] on (spypoint) 
+    %    in node[fill=white] at (magnifyglass);
+%\end{tikzpicture}
+\begin{tikzpicture}
+    \begin{groupplot}[group style ={group size= 2 by 1}, ymode = log,
+        width = .4 \textwidth,
+        height = .19 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Interation},
+        ylabel = {$\tilde \rho_k^\lambda$},
+        title = {Credible interval for $\rho_k^\lambda$},
+        legend style = {font = \tiny},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny}]
+        \nextgroupplot
+        \addplot[black] table[x = Iteration, y = up, col sep=comma, mark = none]{./csvs/big.csv}; 
+        \addplot[black] table [x = Iteration, y = low, col sep=comma, mark = none]{./csvs/big.csv};
+        \addplot[green!60!black, mark = none] table [x = Iteration, y = rho, col sep=comma]{./csvs/big.csv};
+        \draw[black,dashed,thick] (axis cs:50000,10e11) rectangle (axis cs:60000,10e6); 
+        \nextgroupplot[xshift = .1 \textwidth]
+        \addplot[black, restrict x to domain = 50000:51000] table[x = Iteration, y = up, col sep=comma, mark = none]{./csvs/big.csv}; 
+        \addplot[black, restrict x to domain = 50000:51000] table [x = Iteration, y = low, col sep=comma, mark = none]{./csvs/big.csv};
+        \addplot[green!60!black, mark = none, restrict x to domain =50000:51000] table [x = Iteration, y = rho, col sep=comma]{./csvs/big.csv};
+    \end{groupplot}
+    \draw[thick,black,->,shorten >=.08 \textwidth,shorten <=.05\textwidth] 
+  		(group c1r1.east) -- (group c2r1.west);
+\end{tikzpicture}

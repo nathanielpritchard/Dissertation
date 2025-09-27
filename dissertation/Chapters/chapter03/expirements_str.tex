@@ -1,0 +1,115 @@
+
+For our experiments, we wish to first demonstrate the correctness of our theory using numerical simulations and second demonstrate its usefulness on a large scale Collocation problem. To accomplish our first goal, we simulate the differential privacy setting and use the random sketches described in \cref{ex:diff_priv} to generate streams. We then use these streams to validate the consistency of our estimators from  \cref{cor:cons-of-rho}, verify our coverage probabilities from \cref{coll:credible-interval}, and finally verify the effectiveness of our stopping condition from \cref{corr:stopping}. After completing these three tasks, we  close the section by completing our second goal by solving the random collocation problem as described in \cref{ex:colloc}.
+
+
+\subsection{Verification of Theory}\label{subsec:verify_th}
+To verify our underlying theory that $\tilde \rho_k^\lambda$ is consistent, our uncertainty sets cover at the appropriate rate, and the stopping conditions fail at the appropriate rates, it is necessary to design an experiment that takes the conditioning on $\siga$ into account. We design such an experiment using the differential privacy setting (see \cref{ex:diff_priv}) as motivation. In this setting, we have an underlying system with row observations whose privacy we wish to protect. This protection is achieved by repeatedly sketching the system with a transform that satisfies \cref{def:JL}, resulting in a stream of linear systems that have many fewer rows than the original. 
+
+Under this setting the three sketching matrices included in \cref{table-eta} are each applied to 40 matrix systems from the \textit{MatrixDepot} library \cite{matrixdepot} resulting in 120 unique experimental observations of \cref{algo:Adaptive-window}. For each experimental observation, once the desired matrix type and sketching method has been chosen, the following two-stage experiment is performed with a constant moving average window width of $\lambda = 15$.
+\begin{experiment}\label{exp:ther}
+    Given $\lambda$, the sketching method, and linear system from \textit{MatrixDepot} we:
+
+    \textbf{Stage 1:} 
+        \begin{remunerate}
+            \item Generate a matrix, $A \in \mathbb{R}^{256 \times 256}$, for the chosen linear system.
+            \item Generate, $x^* \in \mathbb{R}^{256}$ with random entries from a Uniform(0,1).
+            \item Generate the constant vector, $b = Ax^*$.
+            \item Generate $\lbrace S_k \rbrace \subset \mathbb{R}^{25 \times 256}$ using the chosen sketching method. 
+            \item Multiply $(A,b)$ from the left by $S_k$ to generate $(\tilde A_k, \tilde b_k) \in \mathbb{R}^{25 \times 256} \times \mathbb{R}^{25}$.
+            \item Run \cref{algo:Adaptive-window} for 300 iterations using $(\tilde A_k, \tilde b_k)$'s and saving all the $x_k$'s.
+        \end{remunerate}
+
+    \textbf{Stage 2:}
+    \begin{remunerate}
+        \item Starting at each $x_k$, run \cref{algo:Adaptive-window} for $\lambda$ iterations saving, $\|\tilde r_k\|_2^2$ and $\|\tilde r_k\|_2^4$ at each iteration.  
+        \item Use the $\|\tilde r_k\|_2^2$'s to compute $\tilde \rho_k^\lambda$.
+        \item Use the $\|\tilde r_k\|_2^4$'s to compute $\tilde \iota_k^\lambda$. 
+        \item Repeat steps 1-3, 100 independent times.
+        \item For each $x_k$ average the 100 $\tilde \rho_k^\lambda$'s to estimate $\rho_k^\lambda$.
+    \end{remunerate}
+\end{experiment}
+
+\subsubsection{Consistency of the Estimator}\label{subsec:conc_e}
+\cref{cor:cons-of-rho} shows that the convergence of $\tilde \rho_k^\lambda$ is dependent on the convergence of the iterates of \cref{algo:Adaptive-window}. Such dependency leads us to consider whether the relative errors between $\tilde \rho_k^\lambda$ and $\rho_k^\lambda$ are bounded. By looking at the max, min, and median relative error for all the $\tilde \rho_k^\lambda$s in the left plot of \cref{fig:estim}, we see that they all make minor oscillations around a constant, and thus we can conclude they are bounded. This boundedness implies that the absolute error decreases at a rate proportional to $\rho_k^\lambda$, an implication we verify using a Rohess matrix system with Gaussian sketching with results displayed in right plot of \cref{fig:estim}. 
+In this plot, the dotted line represents the value of $\rho_k^\lambda$ and the orange line represents the absolute error between the maximum absolute error of $\rho_k^\lambda$ and the 100 $\tilde \rho_k^\lambda$s at each iteration. Taken together, we can conclude that $\tilde \rho_k^\lambda$ is a consistent estimator for $\rho_k^\lambda$ and it that performs well in practice.
+
+
+
+
+\begin{figure}[htb]
+    \centering
+    \Cinput{plots/conv_rho_plot.tex}
+    \Cinput{plots/rhoViota.tex}
+    \caption{The left plot shows relative error plot of the min (red), median (blue), and max (green) of the relative error between the $\rho_k^\lambda$ and $\tilde \rho_k^\lambda$ across the 120 linear system and sketching method combinations.  The right plot shows the values of $\rho_k^\lambda$, dotted line, and the maximum absolute error at each iteration between all 100 $\tilde \rho_k^\lambda$s and $\rho_k^\lambda$, the orange line.}\label{fig:estim}  
+\end{figure}
+
+\subsubsection{Validity of the Uncertainty Sets}\label{exp:uncer}
+We next move to examining if the uncertainty sets cover $\rho_k^\lambda$ at the appropriate rate. To do this at each iteration of \cref{exp:ther} we compute the uncertainty sets with $\alpha = .05$ as described in \cref{algo:Adaptive-window} for each of the 100 $\tilde \rho_k^\lambda$s. Then we examine how often these uncertainty sets fail to cover that iteration's $\rho_k^\lambda$. For all observations $\tilde \rho_k^\lambda$, when $\eta = 1$ the coverage failure rate is $0.00000917$ allowing us to conclude that the intervals are conservative. We can mitigate this conservativeness, by setting $\eta$ according to \cref{table-eta} resulting in failure rates of $0.052$ matching the designed failure rate for the uncertainty sets. 
+
+Visually we represent some of these results by displaying the infimum of the upper bounds at each iteration, the supremum of lower bounds at each iteration, and the $\rho_k^\lambda$ at each iteration for the Wilkinson and Rohess linear systems solved with Gaussian sketching in \cref{fig:repsam}. Any time $\rho_k^\lambda$ exceeds these bounds the $\rho_k^\lambda$ point in the plot is marked in red, otherwise it is marked in green. From these figures we can see that with $\eta = 1$ the uncertainty sets are conservative since they cover $\rho_k^\lambda$ at all iterations. While when $\eta$ is set according to \cref{table-eta} for the  Wilkinson matrix we observe that $\rho_k^\lambda$  exceeds $0.0037$ of the $30,000$ uncertainty sets, while for the Rohess matrix $\rho_k^\lambda$ still fails to exceed any of the sets. This in total indicates that the uncertainty sets even with appropriately selected $\eta$ terms can be quite conservative, but nonetheless effective.
+
+\begin{figure}
+    \centering
+    \Cinput{plots/rohess_rep.tex}
+    \Cinput{plots/wilk_rep.tex}
+    \caption{Coverage results for the uncertainty sets with $\alpha = 0.05$. The black lines represent the infimum of the upper bounds and the supremum of the lower bounds. The plots on the left display the coverage when the uncertainty sets are calculated with $\eta = 1$, while those on the right are computed with $\eta$ chosen according to \cref{table-eta}. The green points display all the values of $\rho_k^\lambda$ that remain within the uncertainty set, while the red points are the values of $\rho_k^\lambda$ that fall outside the uncertainty set. The failure rates when $\eta = 1$  for the Rohess and  Wilkinson matrices with Gaussian sketching are $(0,0)$ respectively, while when the $\eta$ parameter is set according to \cref{table-eta} these values change to $(0,0.0037)$.} 
+    \label{fig:repsam}
+\end{figure}
+
+\subsubsection{Validity of the Stopping Criterion}
+
+Finally, we use the results of \cref{exp:ther} to verify if the stopping criterion appropriately controls the stopping errors. As a reminder,  the practical version of our stopping criterion is successful given user controlled parameters
+$(\upsilon,\delta_I,\delta_{II}, \xi_I, \xi_{II})=(100,0.9, 1.1, 0.01, 0.01)$ if it is the case that both 
+\begin{align}
+    \mathbb{P}\left[ \tilde \rho_{k+1}^\lambda > \upsilon, \rho_k^\lambda \leq \delta_I\upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right] < \xi_I \label{eq:early} \text{ and} \\ 
+    \mathbb{P}\left[ \tilde \rho_{k+1}^\lambda \leq  \upsilon, \rho^\lambda_k > \delta_{II} \upsilon \bigg{\vert} \mathcal{F}_{k-\lambda+1} \right] < \xi_{II} \label{eq:late},
+\end{align}
+are satisfied when the while loop condition in Line \ref{stopping-condition} of \cref{algo:Adaptive-window} is violated, i.e. the stopping criterion is satisfied. This means that to verify the theory we just need to compute the rates of \cref{eq:early,eq:late} when the stopping condition is satisfied and verify that it is less than $\xi_I$ and $\xi_{II}$. When we compute these rates with $\eta = 1$ we can see that in \cref{fig:stoppingplot} that no stopping error of either type occurs. The lack of failures continues to be true even when $\eta$ is set according to \cref{table-eta}; thus, we can conclude that our stopping criterion is effective and well controls the stopping errors. 
+
+\begin{figure}
+    \centering
+    \Cinput{plots/stopping_plot.tex}
+    \caption{Graph depicting the stopping decision results by error type. The late category describes an error of the form \cref{eq:early}, while early describes an error of the form  \cref{eq:late}. These results are displayed with $\eta = 1$; however, they remain unchanged even if $\eta$ is chosen according to \cref{table-eta}.}
+    \label{fig:stoppingplot}
+\end{figure}
+
+
+
+\subsection{Collocation Problem}\label{subsec:boundary}
+To demonstrate that \cref{algo:Adaptive-window} works on large scale problems, we turn to the collocation problem laid out in \cref{ex:colloc}. In this problem, we wish to check that the theory continues to hold by verifying that the uncertainty set contains $\rho_k^\lambda$ at appropriate rates and that stopping criterion correctly controls stopping errors. To accomplish this task we perform the following experiment.
+\begin{experiment}\label{Exp:Coll}
+    Given the gap between fixed grid points $\epsilon\in (0,1)$, the number of sample rows $p$, the small moving average width $\lambda_1$, the large moving average width $\lambda_2$, the uncertainty set parameter $\alpha$, and the stopping criterion parameters $(\upsilon,\delta_I,\delta_{II}, \xi_I, \xi_{II})$ we: 
+\begin{remunerate}
+    \item Generate an equally spaced grid on the unit cube with the gap between grid points being $\epsilon$. This equates to there being $(1+1/\epsilon)^3$ fixed points on the cube. 
+    %1 million random fixed points, with points being placed on the vertex, edge, and interior with probabilities laid out in \cref{ex:colloc}. 
+    \item Generate $(\tilde A_k,\tilde b_k)$ by generating 20 random coordinates as explained in \cref{ex:colloc} and computing the entries of $(\tilde A_k,\tilde b_k)$ using the fixed points from step 1 as laid out in \cref{eq:collocA,eq:collocb}.  
+    \item Run \cref{algo:Adaptive-window} using $(\tilde A_k,\tilde b_k)$'s and save at each iteration the $x_k$, $\tilde \rho_k^\lambda$, $\tilde \iota_k^\lambda$, $\|r_k\|_2^2$, and the width of moving average $\lambda$.
+    \item At each iteration generate 100 independent copies of $(\tilde A_k,\tilde b_k)$ then apply each to $x_k$ to compute 100 independent versions of  $\|\tilde r_k\|_2^2$, these will be used only for the approximation of $\ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$.
+    \item Average the 100 $\|\tilde r_k\|_2^2$ to calculate $\tilde \ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$, an approximation of $\ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$ at the $k^\text{th}$ iteration.
+    
+    
+    
+    %Approximate $\ex[\|\tilde r_k\|_2^2 | \mathcal{F}_{k-1}]$ at each iteration by generating 100 independent copies of $(\tilde A_k,\tilde b_k)$'s in the same manner as in step 2, applying them to $x_k$, and calculating $\|\tilde r_k\|_2^2$. Average all the $\|\tilde r_k\|_2^2$s together to get an approximation of $\ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$.
+    %\item We then get the approximation of $\ex[\|\tilde r_k\|_2^2]$ by averaging all 100 $\|\tilde r_k\|_2^2$s together. 
+    \item Approximate $\rho_k^\lambda$ at the $k^\text{th}$ iteration by taking a moving average of the $\tilde \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$s with the same width as $\tilde \rho_k^\lambda$ at iteration $k$. 
+\end{remunerate}
+\end{experiment}
+
+For this experiment we chose $\epsilon = 1/99$, $p = 20$, $\lambda_1 = 1$, $\lambda_2 = 500$, $\alpha = .05$ and $(\upsilon,\delta_I,\delta_{II}, \xi_I, \xi_{II})=(200,0.9, 1.1, 0.01, 0.01)$. 
+
+Practically, our value of $\sigma^2$ in \cref{colloc:exp} (i.e., $D/2$) is roughly 9 trillion in this experiment, which is far too conservative to be useful. Thus, instead of using $D/2$ for $\sigma^2$, we estimate it by computing
+\begin{small} 
+\begin{equation}
+    \text{Variance}\left(\frac{|\tilde \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}] - \|r_k\|_2^2|}{\tilde \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]}, k = 1, \cdots, 125 \right),
+\end{equation}
+\end{small}
+
+with $\|r_k\|_2^2$ coming from step 3 and $\tilde \ex[\|\tilde r_k\|_2^2| \mathcal{F}_{k-1}]$ coming from step 5 of \cref{Exp:Coll}. This estimator is more optimistic than $D/2$, yet seems to be appropriate. It should be noted that the choice of using the first 125 iterations for the variance estimation is somewhat arbitrary and many other choices of the number iterations could be made to produce approximately the same variance estimate.
+
+The results of this experiment can be observed in \cref{fig:big}. As should be clear from \cref{fig:big} the $95\%$ uncertainty sets correctly cover $\rho_k^\lambda$ at $98.31\%$ of the iterations, which is still conservative despite us not using an aggressive estimate of $\sigma^2$ from \cref{colloc:exp}. Additionally, when the stopping criterion is satisfied there are no instances where the two types of stopping errors occur. This indicates that even at large scales \cref{algo:Adaptive-window} still performs well.
+
+\begin{figure}
+    \centering
+    \Cinput{plots/bigexp.tex}
+    \caption{In the left plot, the black lines represent the upper and lower bounds of the uncertainty set, the green line represents $\rho_k^\lambda$, the red line represents $\tilde \rho_k^\lambda$. The right plot displays $\rho_l^\lambda$ and $\tilde \rho_k^\lambda$ without the uncertainty sets.} \label{fig:big}
+\end{figure}

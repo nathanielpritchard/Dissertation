@@ -1,0 +1,196 @@
+% Appendix A
+
+\chapter{Shallow Water Scaling Experiments}
+To demonstrate the scaling effects of IRRS solvers we considered the 4d-Var problem applied to the shallow water system. We first present the experimental results for these problems here followed by more details on the shallow water problems if the reader would like more details.
+\section{4D-Variational Data Assimilation}\label{subsec:4dvar}
+
+To demonstrate the utility of \cref{algo:Adaptive-window} at scale, we consider the Incremental 4D-Variational Data Assimilation problem, 4D-Var \cite{courtier1994strategy}. This problem is solved by iteratively updating an initial estimate by minimizing the distance between noisy observations at different time points and predictions of these observations made by evolving an estimate of the initial state to the same points in time as the observations. To evolve the initial state for our experiment, we use the dynamics defined by the one-dimensional Shallow Water Equations, which are
+\begin{align}
+\frac{\partial \phi(x,t)}{\partial t} &= - \frac{\partial}{\partial x} \phi(x,t) u(x,t), \text{ and }\label{diffeq:phi1} \\
+\frac{\partial u(x,t)}{\partial t} &= - \frac{\partial}{\partial x} \left(\phi(x,t) + \frac{u(x,t)^2}{2}\right), \label{diffeq:u1}
+\end{align}
+where $x$ is the spatial coordinate; $t$ is the time point; $\phi(x,t)$ is the potential energy; and $u(x,t)$ is the velocity\cite{DimetVar}. 
+
+To solve the 4D-Var problem with these Shallow Water dynamics, rather than directly considering \cref{algo:Adaptive-window}, we consider a modified version of \cref{algo:Adaptive-window}, \cref{alg:4dvar}, specifically tailored to the 4D-Var problem in a way that minimizes memory usage, and compare it to the LSQR solver \cite{lsqr} applied to the same system. For this comparison, we first demonstrate on small problems, those less than 32 GB in size, how \cref{alg:4dvar} produces the same quality of solution as LSQR, has the same runtime scaling as LSQR, and uses substantially less memory than LSQR, when we vary either the number of time points or the number of coordinate points and keep the other at a constant size. We then show the capabilities of \cref{alg:4dvar} exceed those of LSQR, by solving a 4D-Var problem where the system size at 0.78 TB far exceeds 32 GB memory constraint.
+
+
+ %We use  \cref{algo:Adaptive-window}, \cref{alg:4dvar}, to LSQR applied the same system. In the first experiment, we will show that the LSQR experiences poor scaling effects when the memory required to store the system exceeds the memory available, a problem subverted by generating parts of the system on an as needed basis. In the second experiment, we will also show that our method is able to solve a large, .78 TB, problem using only 386.778 MB of memory, when LSQR cannot do so. 
+
+To perform both experiments, we generate a set of observations of the potential energy and velocity states for the Shallow Water equations with the desired number of time and coordinate points. This is done using Euler's method with the initial condition of potential energy being set to $\frac{(i-100)^2}{10000}$, where $i$ is the index of the location, and the initial condition on velocity being set to $0.5$ for all coordinates. Each time point is set to be $10^{-11}$ units apart and each coordinate point is 100 units apart to ensure that the system can be stably simulated when the number of coordinates and time points is large. Since in most practical instances, one would only observe either the potential energy or velocity at a particular location, we set all velocity components of the observations to zero. We then add a vector with mean zero, variance one, Gaussian entries to the potential energy states at each time point, which results in our noisy observations.\footnote{Precise formulations of the equations used for Euler's method can be found in \cref{sec:SW}.}
+
+  
+
+With these observations, we then solve a single inner iteration of the Incremental 4D-Var problem with an initial state estimate of $\frac{(j-100)^4}{10000}$, where $j$ is the entry index of the state vector, once with LSQR and once with \cref{alg:4dvar}. For \cref{alg:4dvar}, we  use the Achlioptas sketching method with an embedding dimension of $p=20$, a narrow moving average window width of $\lambda_1 = 1$, a wide moving average window width of $\lambda_2=100$. In order to account for the floating point errors associated with solving large matrix systems, the threshold for stopping is set to be $ \upsilon = 10^{-9}(N_c(N_t+1))$, where $N_c$ is the number of coordinates and $N_t$ is the number of time points. The other stopping parameters, $(\delta_I,\delta_{II},\xi_I,\xi_{II})$ are set to be $(.9,1.1,.95,.95)$. For both solvers we use a single thread of an Intel Xeon E5-2680 v3 @ 2.50GHz with a memory constraint of 32 GB. We consider systems with the number of time points varying from 20 to 640 by way of doubling, as well as with the number of coordinate points varying from 20 to 1280 by way of doubling. This results in matrix systems that range in size from 250 KB to 31.25 GB.  The LSQR algorithm is stopped once a norm of the gradient of $\sqrt{\upsilon}$ is achieved and \cref{alg:4dvar} is stopped according to Line \ref{stopping-condition} of \cref{algo:Adaptive-window}. Once stopped, we compare the runtime scaling, memory usage, and norm squared of the residual of final solution for both methods in the cases where the number of coordinates changes, but the number of time points stays constant and vice versa.
+
+ The results for keeping the number of time points constant at 640 and varying the number of coordinates are displayed on the left of \cref{fig:coord}, and the results for keeping the number of coordinates constant at 1280 and varying the number of time points are displayed on the right of \cref{fig:coord}. In all instances, the minimum residual found by both methods is the same. When considering runtime, the runtime for the LSQR method is faster than \cref{alg:4dvar}, as long as the matrix system size is less than the memory constraint, and if the system size is greater than the memory constraint, the LSQR method fails. Since we care most about how the methods scale with changes in the number of coordinates or number of time points, we present how many times longer the runtime of the solver is at a particular system size, compared to the runtime of the same solver applied to a system with half as many coordinate or time points.
+\begin{figure}
+    \centering
+    %\input{plots/coord.tex}
+    %\input{plots/time.tex}
+    \input{plots/Chapter06/res.tex}
+    \input{plots/Chapter06/memory.tex}
+    \input{plots/Chapter06/scaling.tex}
+    
+    \caption{Displays how residual (top), memory (middle), and slowdown (bottom) compare between LSQR and \cref{alg:4dvar}.  The left graphs show scaling when the time points (TP) are set at 640 and the number of coordinates are allowed to vary. The right graphs show scaling when the coordinate points (CP) are set at 1280 and number of time points are allowed to vary. The blue curve shows the results for the LSQR solver while the red line shows the results for our solver implemented with \cref{alg:4dvar}.
+    }\label{fig:coord}
+\end{figure}
+
+%\begin{figure}
+ %   \centering
+  %  \input{plots/time.tex}
+   % \caption{Displays how memory (left), slowdown (middle), and residual (right) compare as the number of time points increase for 1280 coordinate points. The blue curve shows the results for the LSQR solver while the red line shows the results for our solver implemented with \cref{alg:4dvar}.}
+    %\label{fig:time}
+%\end{figure}
+ Looking at both sets of plots, we see that for a fixed time point, the LSQR method and \cref{alg:4dvar} increase at close to the same rate with LSQR taking on average 4.57 times longer to solve a problem with twice as many coordinates and  \cref{alg:4dvar} taking 5 times longer to solve a problem with twice as many coordinates. This trend continues until we reach the system with 1280 coordinate points, at which point the LSQR runtime is 70 times longer than it was at 640 coordinate points, while  \cref{alg:4dvar} only takes 4.46 times longer. Evidence for why \cref{alg:4dvar} does not experience the same scaling issues as LSQR is found in the memory frame of \cref{fig:coord} where we observe the memory usage for \cref{alg:4dvar} remains relatively constant at every value of the number of coordinate points, while the memory usage for LSQR grows quadratically over the same span, reaching a maximum of 31.5 GB of memory used.  A similar story can be observed if we vary the number of time points, with \cref{alg:4dvar} and LSQR algorithm both doubling in runtime for every doubling in the number of time points, until 640 time points are reached, at which point the scaling for LSQR becomes 37 times that of the previous system size, but remains constant for \cref{alg:4dvar}. Overall, we can conclude that to generate the same solution quality, \cref{alg:4dvar} scales as well as LSQR, but with a longer overall runtime. Further, we can say that \cref{alg:4dvar} is significantly more memory efficient than LSQR and is therefore able to avoid the poor scaling effects from memory usage for substantially longer than LSQR.
+
+We finally consider the sketched residual and credible interval for a Shallow Water problem with 250 time points and 10240 spatial coordinates, which equates to a system with a storage requirement of $0.78$ TB. We use Achlioptas sketching with an embedding dimension of $p=20$, a narrow moving average window width of $\lambda_1 = 1$, and a wide moving average window width of $\lambda_2 = 100$. As with the previous problem we solve this system using a single thread of an Intel Xeon E5-2680 v3 @ 2.50GHz with a memory constraint of 32 GB of which \cref{alg:4dvar} uses 194.68 MB.
+
+\begin{figure}
+    \centering
+    \input{plots/Chapter06/bigexp.tex}
+    \caption{Displays $\tilde \rho_k^\lambda$ and the credible interval for the single inner iteration solve of the large 4D-Var system which has 10240 spatial coordinates and 250 time points. For better viewing of the interval, the left plot represents all iterations the right plot is simply iterations 50,000 through 51,000.}
+    \label{fig:bigexp}
+\end{figure}
+
+We observe in \cref{fig:bigexp} that most of the progress is made within the first $100,000$ iterations progressing from a $\tilde \rho_k^\lambda$ value of $1.466019\times 10^{32}$ to a value of $6520.793$. The likely cause for this stalled progress is the conditioning of the system, since even at larger sample sizes, $\tilde \rho_k^\lambda$ does not improve beyond $6520.793$. This leads us to claim we have solved the system sufficiently, and have done so under constraints for which LSQR fails to work. 
+
+\section{Shallow Water Model} \label{sec:SW}
+
+For the experiment in \cref{subsec:4dvar}, we use the one dimensional shallow water problem as defined in work of Dimet et al. \cite{DimetVar}, which involves solving the following system of partial differential equations:
+\begin{equation}\label{diffeq:phi}
+    \frac{\partial \phi(x,t)}{\partial t} = - \frac{\partial}{\partial x} (\phi(x,t) u(x,t))
+\end{equation}
+and
+\begin{equation}\label{diffeq:u}
+    \frac{\partial u(x,t)}{\partial t} = - \frac{\partial}{\partial x} \left(\phi(x,t) + \frac{u(x,t)^2}{2}\right). 
+\end{equation}
+The functions $\phi(x,t)$ and $u(x,t)$ are unknown functions of the position, $x$, and time point, $t$. The function $\phi(x,t)$ represents the potential energy at a location at a particular time, and $u(x,t)$ represents the velocity at a location at a particular time. 
+
+In this section we lay out the specifics of our 4D-Var problem by first discussing our simulation using Euler's method, then writing out our Jacobian equations used in incremental 4D-Var, before for finally presenting our modified version of \cref{algo:Adaptive-window}.
+\paragraph{The Forward Model} To generate noisy observations to be assimilated, it is necessary to simulate the system. This simulation will be generated using a forward Euler method, which requires the discretization of the differential equations. In order to discretize the system we use $\Delta_t$ to represent an increment in time and $\Delta_x$ to indicate an increment in position. With this notation defined, the discretization of \cref{diffeq:phi} is 
+\begin{align}
+    \frac{\partial \phi(x,t)}{\partial t} \approx &\frac{\phi(x,t+ \Delta_t) - \phi(x,t)}{\Delta_t}= \\ \notag  & u(x,t) \frac{\phi(x - \Delta_x, t) - \phi(x + \Delta_x,t) }{2 \Delta_x} + \phi(x,t) \frac{u(x - \Delta_x, t)- u(x + \Delta_x,t)}{2 \Delta_x}, 
+\end{align}
+and the discretization of \cref{diffeq:u} is 
+\begin{align}
+    \frac{\partial u(x,t)}{\partial t} \approx &\frac{u(x,t+ \Delta_t) - u(x,t)}{\Delta_t} = \\ \notag &\frac{\phi(x - \Delta_x, t) - \phi(x + \Delta_x,t)}{2 \Delta_x} + u(x,t) \frac{u(x - \Delta_x, t) - u(x + \Delta_x,t)}{2 \Delta_x}.
+\end{align}
+From the discretization, we can then derive the state at a new time point for $\phi$ and $u$. Specifically, they are
+\begin{align}
+    &\phi(x,t+ \Delta_t) = \phi(x,t)  + \\ \notag &\quad \quad \quad   \Delta_t  \left(u(x,t)\frac{\phi(x - \Delta_x, t) - \phi(x + \Delta_x,t)}{2 \Delta_x} + \phi(x,t) \frac{u(x - \Delta_x, t) - u(x + \Delta_x,t)}{2 \Delta_x}\right), 
+\end{align} 
+for $\phi$ and
+\begin{align}
+    &u(x,t+ \Delta_t) = u(x,t)  + \\\notag &\quad \quad \quad \Delta_t \left( \frac{\phi(x - \Delta_x, t) - \phi(x + \Delta_x,t)}{2 \Delta_x} + u(x,t) \frac{u(x - \Delta_x, t) - u(x + \Delta_x,t)}{2 \Delta_x}\right),
+\end{align}
+for $u$.
+
+\paragraph{The tangent model}\label{par:tangent} For incremental 4D-Var it is necessary to not only have the forward model, but also the first order linearization of that model \cite{talagrand1987variational}. This linearization requires the calculation of the Jacobian of the discretized model in terms of the functions $u$ and $\phi$ at all possible values of $x$ \cite{kalnay_2002}.  The nonzero Jacobian values at a particular position $x$ are:
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial \phi(x + \Delta_x, t)}  = - \frac{\Delta_t}{2 \Delta_x}u(x,t), 
+\end{equation}
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial \phi(x, t)}  = 1 + \Delta_t \frac{u(x - \Delta_x, t) - u(x + \Delta_x,t)}{2 \Delta_x}, 
+\end{equation}
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial \phi(x - \Delta_x, t)}  = \frac{\Delta_t}{2 \Delta_x} u(x,t), 
+\end{equation}
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial u(x + \Delta_x, t)}  = -\frac{\Delta_t}{2 \Delta_x} \phi(x,t), 
+\end{equation}
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial u(x, t)}  =  \Delta_t \frac{ \phi(x - \Delta_x, t) - \phi(x + \Delta_x,t)}{2 \Delta_x},
+\end{equation}
+\begin{equation}
+    \frac{\partial \phi(x,t + \Delta_t)}{\partial u(x - \Delta_x, t)}  = \frac{\Delta_t}{2 \Delta_x} \phi(x,t), 
+\end{equation}
+
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial \phi(x + \Delta_x, t)}  = - \frac{\Delta_t}{2 \Delta_x}, 
+\end{equation}
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial \phi(x, t)}  = 0, 
+\end{equation}
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial \phi(x - \Delta_x, t)}  = \frac{\Delta_t}{2 \Delta_x},
+\end{equation}
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial u(x + \Delta_x, t)}  = - \frac{\Delta_t}{2 \Delta_x} u(x,t),
+\end{equation}
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial u(x, t)}  = 1 + \Delta_t \frac{u(x - \Delta_x, t)- u(x + \Delta_x,t)}{2 \Delta_x},
+\end{equation}
+and
+\begin{equation}
+    \frac{\partial u(x,t + \Delta_t)}{\partial u(x - \Delta_x, t)}  = \frac{\Delta_t}{2 \Delta_x} u(x,t). 
+\end{equation}
+
+\section{A Reduced Memory Algorithm for 4D-Var}
+
+When solving the Incremental 4D-Variational data assimilation problem, we wish to find the incremental update $u^k$ to an initial state estimate $z^{k-1}$ by solving
+\begin{equation}
+    \min_{u^{k}} \frac{1}{2}\left(\|(z^{k-1} - z_b) - u^{k}\|_V^2 + \sum_{i = 0}^{N_t} \|H^{k-1}_iM^{k-1}_{0,i}u^{k} - (y_i - H_i(x_i^{k-1}))\|_W^2\right).
+\end{equation}
+Here $V$ is the inverse covariance matrix for the background states, $W$ is the inverse covariance matrix for the observations, $N_t$ is the number of time points observed in the data, $z_b$ is the background state, $z^{k-1}$ is the current state estimate, $y_i$ is the observation at the $i^\text{th}$ time point, $x^{k-1}$ is the result of forward Euler applied to $z^{k-1}$ from time $0$ to time $i$, $H^{k-1}_i$ is the Jacobian of the observation function, $H_i$, and $M^{k-1}_{0,i}$ is the product of Jacobian matrices of the dynamics from time point zero to time point $i$ \cite{gurol:hal-03224132}. Under this setup, this problem can be solved using least squares solvers, and has a convenient structure that can be exploited by a row solver such that the memory load is minimized. The main structural advantage comes from us being able to generate $M^{k-1}_{0,i}$ as needed as we progress through the algorithm, meaning that by running the algorithm in a row-wise fashion  and let $N_c$ be the number of state variables, we only need to store a matrix of dimension $N_c \times N_c$ rather than $N_t N_c \times N_c$. We can additionally use right sketching to reduce the number of columns, which further reduces the storage costs to $N_c \times p$, where $p$ is the sketch size.  This substantial reduction in memory cost allows our solver to avoid substantial slowdowns from the full matrix memory accesses encounter by Krylov based methods, such as LSQR. 
+
+Due to the inherent structure of the matrix system in the 4D-Var problem and our choice of \cite{MillerGentl} as a solver, which can work on row based blocks of a matrix; we propose a modified version of \cref{algo:Adaptive-window}, that does not require access to the full matrix system in the 4D-Var problem. 
+
+\begin{algorithm}[hp]
+    
+    \caption{Tracking and Stopping for Least Squares}
+    \begin{algorithmic}[2]
+    \REQUIRE{Random sketching method satisfying \cref{def:JL} and sketch size $s$.}
+    \REQUIRE{$V \in \mathbb{R}^{N_c \times N_c}$, $W \in \mathbb{R}^{N_c \times N_c}$ $b \in \mathbb{R}^m$, $z_0 \in \mathbb{R}^{N_c}$, $z_b \in \mathbb{R}^{N_c}$,$u_0 \in \mathbb{R}^{s}$, $\{y_i : i\in \{1,\dots,N_t\}\}$.}
+    \REQUIRE{Moving window size $\lambda_1 \leq \lambda_2 \in \mathbb{N}$.}
+    \REQUIRE{$\alpha > 0, \xi_I > 0 , \xi_{II} > 0 , \delta_I \in (0,1)$, $\delta_{II} > 1$, $\eta \geq 1$, $\upsilon > 0$.}
+    \REQUIRE{Function $\textbf{h}(.)$ which applies the observation operator to a vector.}
+    \REQUIRE{Function $\textbf{ForwardEuler}(.)$ progress a state vector forward one time point.}
+    \REQUIRE{Function $\textbf{Jacobian}(.)$ generates the Jacobian matrix at a particular time point based on the state vector.} 
+    \STATE $k \leftarrow 0$, $k' \leftarrow \infty$, $\tilde \rho_0^{*} \leftarrow 0$, $\tilde \iota_{0}^{*} \leftarrow 0$, $\lambda \leftarrow 1$, $u_k \leftarrow\{0\}^{n}$, $R\leftarrow \{0\}^{s \times s}$,$Tab\leftarrow \{0\}^{s }$, $D\leftarrow \{0\}^{s }$. 
+    \WHILE{$k == 0$ \OR $\tilde \rho_{k-1}^\lambda \geq \upsilon$ \OR 
+        \begin{align} \sqrt{\tilde \iota_{k-1}^\lambda} \geq \min\Bigg\{&\frac{\lambda (1-\delta_{I})^2\upsilon^2 Cp}{(1 + \log(\lambda))2\log(1/\xi_{I})\tilde \iota_{k-1}^\lambda}, \frac{\lambda \upsilon (1-\delta_{I})}{2\log(1/\xi_{I}) \omega} ,\notag \\ &\frac{\lambda (\delta_{II}-1)^2\upsilon^2 Cp}{(1 + \log(\lambda))2\log(1/\xi_{II}) \tilde \iota_{k-1}^\lambda}, \frac{\lambda \upsilon (\delta_{II} - 1)}{2\log(1/\xi_{II}) \omega} \Bigg\} \nonumber \end{align}}
+    \STATE \# Iteration $k$ \#
+    \STATE Generate $S_k$ and $(AS)_0 \leftarrow S_k$.
+    \STATE $r_0 \leftarrow u_k - z_b + z_0$
+    \STATE $\tilde g_k \leftarrow V (AS)_0^\top r_0$ 
+    \STATE Use Gentleman's,\cite{MillerGentl}, on the problem $\min_{u_p}\|(AS)_0 u_p - r\|_{V}^2$, to update $R$, $Tab$, and$D$.
+    \STATE Set $evol_0 \leftarrow z_0$
+    \FOR{i = 1:ntimes}
+    \STATE $evol_i \leftarrow \textbf{ForwardEuler}(evol_{i-1})$.
+    \STATE $M_i \leftarrow \textbf{Jacobian}(evol_i)$.
+    \STATE $(AS)_i \leftarrow M_i (AS)_{i-1}$. 
+    \STATE $r_k = M_i u_k - (y_i - \textbf{h}(evol_i))$
+    \STATE $\tilde g_k \leftarrow \tilde g_{k-1} + W (AS)_{i-1}^\top r_k$ 
+    \STATE Use Gentleman's,\cite{MillerGentl}, on $\min_{u_p}\|(AS)_k u_p - r_k\|_{W}^2$, to update $R,Tab,\text{and}D$.
+    \ENDFOR
+    \STATE $u_{k+1} \leftarrow R^{-1}Tab$ 
+    %\IF{$\|\tilde g_{k+1}\|_2^2 \geq \|\tilde g_{k}\|_2^2$}
+    %\STATE $k' \leftarrow k + 1$
+    %\ENDIF
+    \STATE Perform Lines \ref{update_eq_start} - \ref{Credible-Interval} of \cref{algo:Adaptive-window}.%$\lambda_o \leftarrow \lambda$
+    %\STATE$
+        %\lambda \leftarrow \begin{cases}
+       % \min(k+1,\lambda_1) & k + 1 \leq k' \text{ or } k' = \infty \\
+        %\min(\lambda_1 + 1 + (k + 1 - k'),\lambda_2) & k + 1 > k'
+        %\end{cases} 
+        %$
+
+    %\STATE %$\tilde \rho_{k + 1}^{\lambda} \leftarrow \frac{\lambda_o\tilde \rho_k^\lambda + \|\tilde g_{k+1}\|_2^2   - \rho[(k + 1)\mod \lambda_2]}{\lambda}$, $\tilde \iota_{k + 1}^{\lambda} \leftarrow \frac{\lambda_o\tilde \iota_k^\lambda + \|\tilde g_{k+1}\|_2^2   - \iota[(k + 1)\mod \lambda_2]}{\lambda}$  
+    %\STATE $\rho_{k+1}^\lambda \leftarrow \frac{ \min\lbrace \lambda, k \rbrace \rho_k^\lambda + \Vert \tilde r_k \Vert_2^2 - \Vert \tilde r_{k-\lambda+1} \Vert_2^2 }{\min\lbrace \lambda, k+1 \rbrace}$
+    %\STATE 
+
+    %\STATE %$\mathbf{\rho}[(k+1)\mod \lambda_2] \leftarrow \|\tilde g_{k+1}\|_2^2$, $\mathbf{\iota}[(k+1)\mod \lambda_2] \leftarrow \|\tilde g_{k+1}\|_2^4$ 
+
+    %\STATE %Update the estimated $(1-\alpha)$-interval by computing: $$\tilde \rho_{k+1}^\lambda \pm \max\Bigg(\sqrt{\frac{2 \log(2/\alpha)\tilde \iota_{k+1}^\lambda(1+\log(\lambda))}{Cp\lambda\eta}},
+          %\frac{2 \log(2/\alpha)\iota_{k+1}^\lambda (1 + \log(\lambda))\omega}{Cp\lambda \eta}\Bigg)$$
+    \STATE $x_{k+1} \leftarrow x_k - S_k u_{k+1}$
+    %\STATE
+    %\STATE $x_{k+1} \leftarrow x_k - \tilde A' ( \tilde A \tilde A' )^\dagger \tilde r_k$
+    %\STATE
+    \STATE $ D \leftarrow \{0\}^s$, $ Tab \leftarrow \{0\}^s$,$ R \leftarrow \{0\}^{s \times s}$
+    \STATE $k \leftarrow k + 1$
+    \ENDWHILE
+    \RETURN{$x_{k}$ \AND estimated $(1-\alpha)$-interval}
+    \end{algorithmic}
+    \label{alg:4dvar}
+\end{algorithm}

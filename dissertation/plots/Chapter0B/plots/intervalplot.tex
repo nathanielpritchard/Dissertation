@@ -1,0 +1,49 @@
+\begin{tikzpicture}
+    \pgfplotsset{
+        tmhplot/.style={color=blue,opacity = .5,mark=none,line width=6pt,<->},
+        omhplot/.style={color=red,opacity = .5, mark=none,line width=6pt,<->},
+        soldot/.style={color=red,only marks,mark=*},
+        holdot/.style={color=red,fill=white,only marks,mark=*},
+    }
+        \begin{axis}[
+                %ymode = log,
+                width = .8\textwidth,
+                height = .3 \textheight,
+                yticklabel style={rotate = 40,anchor = east},
+                %xticklabel style={rotate = 50,anchor = east},
+                ylabel style = {anchor = near ticklabel},
+                scaled y ticks=false,
+                ymin=.0001,ymax=.008,
+                xmin=800,xmax=1130,
+                legend pos = south east,
+                ytick = {0,.001,.002,.003,.004,.005,.006,.007,.008},
+                yticklabels = {$0-.001$,$.001-.005$,$.005-.01$,$.01-.05$,$.05-.1$,$.1-.5$,$.5-1$,$1-40$},
+                xlabel = {Absolute Error $(\|x_k - x^*\|_2^2)$},
+                ylabel = {Gradient Bin},
+                title = {$90\%$ intervals of error values at Gradient Ranges}
+            ]
+            \addplot[omhplot,-,domain=808:829]{.001};
+            \addlegendentry{Sketch Grad};
+            \addplot[tmhplot,-,domain=808:820]{.001};
+            \addlegendentry{True Grad};
+            
+            \addplot[omhplot,-,domain=811:843]{.002};
+            \addplot[tmhplot,-,domain=817:837]{.002};
+            
+            \addplot[omhplot,-,domain=829:879]{.003};
+            \addplot[tmhplot,-,domain=839:876]{.003};
+            
+            \addplot[omhplot,-,domain=872:902]{.004};
+            \addplot[tmhplot,-,domain=882:900]{.004};
+            
+            \addplot[omhplot,-,domain=907:952]{.005};
+            \addplot[tmhplot,-,domain=906:956]{.005};
+            
+            \addplot[omhplot,-,domain=956:981]{.006};
+            \addplot[tmhplot,-,domain=970:981]{.006};
+            
+            \addplot[omhplot,-,domain=973:1114]{.007};
+            \addplot[tmhplot,-,domain=1011:1120]{.007};
+            
+        \end{axis}
+    \end{tikzpicture}

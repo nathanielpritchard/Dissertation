@@ -1,0 +1,169 @@
+\chapter{Iterative Right Random Sketching}\label{ch:irrs}
+As \cref{ch:rs}  established, we can use a multitude of right sketching methods to generate snake problems that approximate the original whale problem. It is next reasonable to wonder how to use these approximate snake systems to solve the whale system. The set of techniques that accomplish this task are known as Iterative Right Random Sketching methods, IRRS, (see \cite{patel2022randomized}).  Visually, IRRS methods produce updates by iteratively completing the steps laid out in \cref{fig:IRRS}. In frame one, the constant vector is represented by the blue dot,$b$, the columns space of $A$ is the green parallelogram, and the projection onto the column space of $A$, the least squares solution, is represented by the gold point $A\be^*$. In frame two, we can see the column space formed by sketching $A$. This is the space that we project onto in frame 3 and update our solution and residual with in frame 4. By repeating this process again we get a sequence of iterates that approaches the solution. Overall, this technique can be thought of as a generalization of coordinate descent.
+
+\begin{figure}[H]
+	\centering 
+	\input{./tikz/Chapter05/IRRS.tex}
+	\caption{One iteration of IRRS.} \label{fig:IRRS}
+\end{figure}
+
+
+Notationally the steps of \cref{fig:IRRS} are completed by beginning with an iterate $\be_0 \in \mathbb{R}^n$ and generating a sequence of iterates, $\lbrace \be_k : k \in \mathbb{N} \rbrace$, according to the recursive equation
+\begin{align}
+    &\be_k = \be_{k-1} - S_k u_k, \\
+    &\text{ where } u_k = \argmin_{u \in \mathbb{R}^p} \|\tilde A_k u - (A \be_{k-1} - b)\|_B^2,
+\end{align}
+and $\tilde{A}_k = S_kA$, which can be computed efficiently (see \cref{footnote-feasibility-sketching}). This update is explicitly given by
+\begin{equation}\label{tild_genco_Update}
+    \be_k = \be_{k-1} - S_k(\tilde A_k^\top B\tilde A_k)^\dagger \tilde A_k^\top B(A\be_{k-1} - b),
+\end{equation}
+where $\dagger$ is the Moore-Penrose pseudoinverse; $\lbrace S_k : k \in \mathbb{N} \rbrace$ are independent, identically distributed matrices satisfying \cref{def:JL}. This form is mathematically equivalent to
+
+\begin{equation}\label{genco_Update}
+    \be_k = \be_{k-1} - S_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B(A\be_{k-1} - b),
+\end{equation}
+which is a form that will be useful for proving theory relating to the convergence of \cref{tild_genco_Update}, but which \textbf{we do not explicitly use for the algorithm as $A^\top$ is unfavorable to access for large matrices.}
+
+\section{Convergence of the Iterates}\label{subsec:allmom}
+
+To show that the iterates converge to a solution, it is equivalent to show that the gradient of the least squares problem goes to zero. In turn, if $B$ is the identity matrix, it is equivalent to show that the component of the residual of the linear system in the column space of $A$ goes to zero. For general $B$, an analogous equivalence is established in the following lemma.
+
+\begin{lemma}\label{lemm:rangeBA}
+    Let $A\in \mathbb{R}^{m\times n}$, $B\in \mathbb{R}^{m\times m}$ be positive definite, and $\be \in \mathbb{R}^n$. Let $\mathcal{P}$ be the orthogonal projection onto $\col(B^{1/2}A)$. Then, the gradient of the least squares problem at $\be$, $A^{\top}B(A\be - b) = 0$ if and only if $\mathcal{P} B^{1/2} (A\be - b) = 0$.
+\end{lemma}
+\begin{proof} 
+Let $r = A\be - b$. Suppose $A^{\top}Br = 0$,
+        \begin{equation}
+            0 = A^{\top}Br= A^{\top}B^{1/2} (\mathcal{P}B^{1/2}r + (I - \mathcal{P})B^{1/2}r)= A^{\top}B^{1/2} \mathcal{P}B^{1/2}r, 
+        \end{equation}
+        Where the last equality comes from $I - \mathcal{P}$ being an orthogonal projector onto the null space of $A^{\top}B^{1/2}$. Since, $\mathcal{P}B^{1/2}r$ is in the range of $B^{1/2}A$ we know that $A^{\top}B^{1/2} \mathcal{P}B^{1/2}r$ will only be zero when $\mathcal{P} B^{1/2}r = 0$. 
+        %\vp{This is wrong. It should be $ \mathcal{P} B^{1/2}r = 0$.}
+
+    Now suppose $\mathcal{P}B^{1/2}r = 0$. Then,
+    \begin{equation}
+        A^{\top}Br = A^{\top}B^{1/2} (\mathcal{P}B^{1/2}r + (I - \mathcal{P})B^{1/2}r) = A^{\top}B^{1/2} (I - \mathcal{P})B^{1/2}r=0,
+    \end{equation}
+    where the last equality follows from $I - \mathcal{P}$ being an orthogonal projector onto the null space of $A^{\top}B^{1/2}$.
+\end{proof}
+
+As the preceding lemma establishes, showing $\lbrace \mathcal{P} B^{1/2} r_{k} \rbrace \to 0$ is equivalent to showing that the iterates converge to a solution. Thus, we establish a recursive relationship between $\mathcal{P}B^{1/2} r_{k}$ and $\mathcal{P} B^{1/2} r_{k-1}$. From  \cref{genco_Update},
+\begin{equation}\label{res:update}
+    r_k = (I - AS_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B)r_{k-1}.
+\end{equation}
+Multiplying both sides by $B^{1/2}$,
+\begin{equation}\label{res:tranSupdate}
+    B^{1/2}r_k = (I - B^{1/2}AS_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B^{1/2})B^{1/2}r_{k-1}.
+\end{equation}
+From here, let $\psi_k = B^{1/2}r_k$. Since $\col(B^{1/2}A) \supset \col(B^{1/2} A S_k )$, multiplying both sides by $\mathcal{P}$ produces 
+\begin{equation}\label{res:orthUpdate}
+    \mathcal{P} \psi_k = (I - B^{1/2}AS_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B^{1/2}) \mathcal{P} \psi_{k-1}. 
+\end{equation}
+
+Finally, since $B^{1/2}AS_k(S_k^{\top}A^{\top}BAS_k)^\dagger S_k^{\top}A^{\top}B^{1/2}$ is an orthogonal projection matrix,  we can define a matrix $Q_k$ to be the matrix with orthonormal columns that span $\col(B^{1/2}A S_k)$. Then we can write \cref{res:orthUpdate} as
+\begin{equation}\label{orthonorm-projection}
+    \mathcal{P}\psi_k = (I - Q_kQ_k^{\top})\mathcal{P}\psi_{k-1}.  
+\end{equation}
+
+With these relationships and notations established, we now turn to establishing convergence.
+
+\paragraph{Geometric Reduction in Residual Components that lie in Column space of $B^{1/2}A$}
+Let $\tau_0 = 0$ and $\tau_1$ being the first iteration where 
+\begin{equation}\label{cond:tau}
+    \col(Q_1) + \col(Q_2) + \dots + \col(Q_{\tau_1}) = \col(B^{1/2}A),
+\end{equation} 
+is satisfied. Noting that if \cref{cond:tau} is not satisfied then $\tau_1$ is infinite; otherwise, $\tau_1$ is finite and the following lemma holds.
+
+\begin{lemma}\label{lemm:non-increasing}
+    Let $\psi_0 \in \mathbb{R}^m$ and let $\left\{\mathcal{P}\psi_k\right\}$ be generated according to \cref{res:orthUpdate} for $\{S_k : k \in \nat\}$, which are independent and identically distributed random matrices satisfying \cref{def:JL}. On the event, $\left\{\tau_1<\infty\right\}$ there exists a $\gamma_1\in\left(0,1\right)$ such that
+    \begin{equation}
+        \|\mathcal{P}\psi_{\tau_1}\|_2 \leq \gamma_1 \|\mathcal{P}\psi_0\|_2.
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    To prove this, it is only necessary to show that $\gamma_{1}$ exists. First, let $q_{k,1},\dots,q_{k,p}$ denote the columns of $Q_k$. Then we can write $\psi_{\tau_1}$ by \cref{orthonorm-projection} as,
+    \begin{equation}
+        \mathcal{P}\psi_{\tau_1} = \left[\prod_{k=1}^{\tau_1}\left(I - q_{k,j}q_{k,j}^{\top}\right)\right]\mathcal{P}\psi_0.
+    \end{equation}
+Since $\mathcal{P}\psi_0 \in \col(B^{1/2}A)$, \cite[Theorem 4.1]{patel2021implicit} implies that there $\exists \gamma_1 \in (0,1)$ that is a function of $\{q_{1,1},q_{1,2},\dots,q_{\tau_1,p}\}$ such that $\|\mathcal{P}\psi_{\tau_1}\|_2 \leq \gamma_1 \|\mathcal{P} \psi_{\tau_0}\|_2$. 
+\end{proof}
+
+
+We can easily repeat this argument for more than just $\tau_1$, in fact when $\{\tau_\ell < \infty\}$, define $\tau_{\ell+1}$ to be the first iteration after $\tau_\ell$ where, 
+\begin{equation}
+    \col(Q_{\tau_\ell +1}) + \col(Q_{\tau_\ell +2}) +\dots+\col(Q_{\tau_{\ell+1}}) = \col(B^{1/2}A),
+\end{equation} 
+otherwise let $\tau_{\ell+1}$ be infinite. The preceding argument for the existence of $\gamma_1 \in (0,1)$ will then result in the following corollary. 
+\begin{corollary}\label{cor:geomRepeat}
+    Let $\psi_0 \in \mathbb{R}^m$ and let $\left\{\mathcal{P}\psi_k\right\}$ be generated according to \cref{res:orthUpdate} for $\{S_k : k \in \nat\}$, which are independent and identically distributed random matrices satisfying \cref{def:JL}. On the event, $\cap_{\ell = 1}^L\left\{\tau_\ell<\infty\right\}$ there exist $\gamma_\ell\in\left(0,1\right)$ for $\ell = 1,\dots,L,$ such that
+    \begin{equation}\label{cor:eq:geomRepeat}
+        \|\mathcal{P}\psi_{\tau_{L}}\|_2 \leq \left(\prod_{\ell = 1}^L \gamma_\ell \right)\|\mathcal{P}\psi_0\|_2.
+    \end{equation}
+    %\vp{this inequality is wrong. Why is the subscript the same on the left and right? It should be $\tau_{L}$ on the left and $0$ on the right. These are silly mistakes and I have corrected many without comment. I cannot keep telling you to be careful.} 
+\end{corollary}
+
+\paragraph{Control of Random Rate and Random Iteration} While appearing to indicate the convergence of the $\mathcal{P}\psi_k$, \cref{cor:geomRepeat} does not guarantee that the portion of the $\psi_k$ in the range of $B^{1/2}A$ converges to 0. This lack of guarantee for convergence arises from two possible points of failure, one being the case where $\gamma_\ell \to 1$ as $\ell \to \infty$ and the other being the case where $\tau_\ell$ is infinite. The following result addresses the former issue using the independence of $\{S_k\}$.
+\begin{lemma}\label{lemm:iidgamma}
+    Let $\lbrace S_k:k\in \nat \rbrace$ be independent and identically distributed random variables. If for any $\ell \in \mathbb{N}$, $\tau_{\ell}$ is finite, then $\{\tau_j - \tau_{j -1}: j \leq \ell\}$ exist and are independent and identically distributed; and $\{\gamma_j : j \leq \ell\}$ are independent and identically distributed. 
+    %\vp{When who is well-defined? $\tau_{\ell}$ or $\gamma_{\ell}$? What does well-defined mean?}
+\end{lemma}
+\begin{proof}
+    When $\tau_{\ell}$ is finite, \cite[Theorem 4.1.3]{durrett2013probability} states that $\lbrace Q_{\tau_{\ell} +1}, \ldots, Q_{\tau_{\ell}+k} \rbrace$ given $\tau_{\ell}$ are independent of $\lbrace Q_{1},\ldots,Q_{\tau_{\ell}} \rbrace$ and are identically distributed to $\lbrace Q_1,\ldots,Q_k \rbrace$  for all $k$. Therefore, $\tau_{\ell+1} - \tau_{\ell}$ and $\tau_1$ are independent and identically distributed. It follows that $\gamma_{\ell}$ are independent and identically distributed. 
+\end{proof}
+
+So far, we only know that $\tau_0 = 0$ is finite. Hence, we only know that the random variable $\tau_1 - \tau_0$ exists, but we do not know anything about its finiteness. The next result provides the appropriate remedy. 
+
+\begin{lemma}\label{lemm:finite-stopping}
+   Let $\left\{S_k:k \in \nat \right\}$ be independent and identically distributed random variables satisfying \cref{def:JL}. If 
+    \begin{equation}\label{dim-lower-bound}
+        p > \frac{2\log(2)}{C\delta^2}% \max\left\{\omega^2,\frac{1}{\delta^2}\right\},
+    \end{equation}
+    for some $\delta \in (2\omega \log(2),1)$\footnote{The implicit restriction on $\omega \leq \frac{1}{2\log(2)}$, poses no real concerns in practice \cref{table-JL-constant-values}.}, then $\exists \pi \in (0,1]$ such that for all $\ell \in \nat$ and $k \geq \rank(A)$,
+    \begin{equation}\label{stopping-time-prob}
+        \pr(\tau_\ell - \tau_{\ell -1} = k) \leq {k-1 \choose \rank(A) - 1}(1-\pi)^{k - \rank(A)}\pi^{\rank(A)}.
+    \end{equation}
+\end{lemma}
+\begin{proof}
+    We begin by verifying that for $z \in \col(B^{1/2}A)$ and $z \ne 0$, then $S^{\top}A^{\top}B^{1/2}z \neq 0$ with some nonzero probability. \cref{def:JL} implies that for any $\delta \in (0,1)$,
+    \begin{align}
+        \pr&(\|S^{\top}A^{\top}B^{1/2}z\|_2^2 > 0)\\
+         &\geq \pr\left(\left|\|S^{\top}A^{\top}B^{1/2}z\|_2^2 - \|A^{\top}B^{1/2}z\|_2^2\right| \leq \delta \|A^{\top}B^{1/2}z\|_2^2 \right)\\
+        &\geq 1 - 2 e^{-\min\left\{ \frac{Cp\delta^2}{2},\frac{\delta}{2\omega}\right\}}.
+    \end{align}
+    When $\delta \in (2\omega \log(2),1)$ is chosen such that \cref{dim-lower-bound} holds, then $1 - 2 e^{-\min\left\{ \frac{Cp\delta^2}{2},\frac{\delta}{2\omega}\right\}} >0$. Moreover, as this bound is independent of $z \in \col(B^{1/2}A)$, we will refer to the lower bound of $ \pr(\|S^{\top}A^{\top}B^{1/2}z\|_2^2 > 0)$ by $\pi \in (0,1]$  for any $z \neq 0$. Thus, owing to the relationship between $Q_k$ and $\col(B^{1/2}AS_k), \pr(\|Q_k^{\top}z\|_2>0) \geq \pi$ for all $z \ne 0$. 
+    
+    Given that $\{\col(Q_k) : k \in \nat\}$ are independent and identically distributed, we conclude that the probability that $\col(Q_1) + \dots +\col(Q_{k+1})$ increases in dimension from $\col(Q_1) + \dots +\col(Q_{k})$, when $\dim(\col(Q_1) + \dots +\col(Q_{k+1})) < \rank(A)$ is at least $\pi$. This implies that the probability that the dimension increases $\rank(A)$ times in the first $k$ iterations with $k > \rank(A)$ is dominated by a negative binomial distribution, i.e., for $k \geq \rank(A),$
+    \begin{equation}
+        \pr(\tau_1  = k) \leq {k-1 \choose \rank(A) - 1}(1-\pi)^{k - \rank(A)}\pi^{\rank(A)}.
+    \end{equation} 
+    As a result, $\tau_1$ is finite with probability one. The result follows by \cref{lemm:iidgamma}.
+\end{proof}
+\begin{remark}\label{rem:size_p}
+    If $\delta = .7$, for the Gaussian, Achlioptas, and FJLT sampling methods one should choose $p \geq 2$ to satisfy the hypothesis of \cref{lemm:finite-stopping}.
+\end{remark}
+
+\paragraph{Convergence of the Moments} With the establishment of the previous lemmas we can now conclude the following theorem. 
+\begin{theorem}\label{thm:convergence-of-moments}
+    Let $\be_0 \in \real^n$ and let $\mathcal{P}$ be the orthogonal projection onto $\col(B^{1/2}A)$. Suppose that $\{S_k : k \in \nat\}$ are independent and identically distributed random variables satisfying \cref{def:JL} and \cref{dim-lower-bound} for some $\delta \in (0,1)$. Let $\lbrace \be_k : k\in \mathbb{N} \rbrace$ be generated according to \cref{tild_genco_Update}. Define $\psi_k = B^{1/2}(A\be_k-b)$. Then for any $d\in \nat$, $\ex\left[\|\mathcal{P}\psi_{k} \|_{2}^d \right] \to 0$ and $\ex \left[\|\tilde g_k\|_2^d\right] = \ex\left[\|\tilde A_{k+1}^{\top}B(A\be_k-b)\|_2^d \right] \to 0$ 
+    as $k \to \infty$. Furthermore, for any particular $\ell$ we have 
+    \begin{equation}
+        \ex\left[\|\mathcal{P}\psi_{\tau_\ell} \|_2^d \right] \leq \ex[\gamma_1^d]^\ell \|\mathcal{P}\psi_{0}\|_2^d. 
+    \end{equation}
+\end{theorem}
+\begin{proof}
+    It is enough to show that $\ex\left[\|\mathcal{P}\psi_{\tau_\ell} \|_2^d \right] \to 0$ as $k \to \infty$. By \cref{lemm:non-increasing}, $\|\mathcal{P}\psi_k\|_2$ is a non-increasing sequence. Thus, we only need to show a subsequence converges to zero. By \cref{cor:geomRepeat} and \cref{lemm:iidgamma} and \cref{lemm:finite-stopping},
+   \begin{equation}
+    \ex\left[\|\mathcal{P}\psi_{\tau_\ell} \|_2^d \right] \leq \ex[\gamma_1^d]^\ell \|\mathcal{P}\psi_{0}\|_2^d,
+   \end{equation} 
+   for all $\ell \in \nat$, where $\ex[\gamma_1^d]<1$. Therefore, as $\ell\to \infty,$ the conclusion follows.
+\end{proof}
+
+\section{Comparing the performance of sketching methods}
+
+To understand the impact of the sketching method on IRRS, we consider the four test matrices with 2048 rows and 512 columns and examine the convergence of GRBKs when the sketch size is set to be 25. The four matrices are one with Gaussian(0,1) entries, four 512 by 512 Hilbert matrices stacked on top of one another, four 512 by 512 Rosser matrices stacked on top of one another, and four 512 by 512 Golub matrices stacked on top of one another. The Gaussian Matrix  is well conditioned, with condition numbers of $3$, while the Golub, Hilbert, and Rosser matrices are both poorly conditioned with condition numbers of $7 \times 10^{18}$, $5 \times 10^{17}$, and  $6 \times 10^{17}$ respectively. 
+\begin{figure}
+	\centering
+	\input{./plots/Chapter05/sketching.tex}
+	\caption{Results from 1000 iterations of a GBRK with various sketching methods applied to Gaussian, Golub, Hilbert, and Rosser matrices. The y axis displays the optimality gap or distance of the norm squared of the current residual from the true minimum residual.}
+\end{figure}
+
+From the results of the experiment we see that GBRK methods do not perform well generally on the Golub system, but the cyclic block sampling technique outperforms the other techniques by a wide margin. The same story is observed for the Gauss matrix as well. This outperformance is not universal however, with the Johnson-Lindenstrauss methods outperforming the cyclic and uniform methods, which appear to quickly get stuck at a particular solution quality. Further for the Rosser matrix we observe that the FJLT sketching method outperforms the other sketching techniques. Taken in totality we can see that each sketching method is valuable for different sets of linear systems and therefore theory relating to GBRKs that covers the wide range of sketching techniques is extremely valuable for practitioners as a whole.

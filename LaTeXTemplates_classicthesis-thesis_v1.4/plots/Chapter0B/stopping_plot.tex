@@ -1,0 +1,36 @@
+\begin{tikzpicture}
+    \begin{axis}[
+        width = .45 \textwidth,
+        height = .19 \textheight,
+        %symbolic x coords={Type I, Correct, Type II},
+        xtick={1,2,3},
+        xticklabels={Early, Correct, Late},
+        %enlarge x limits={abs=2cm},
+        xlabel = {Error Type},
+        ylabel = {Proportion},
+        title = {Failure Rates for Stopping Criterion ($\eta = 1$)},
+        legend style = {font = \tiny},
+      label style={font=\tiny},
+      title style={font=\tiny},
+      ylabel style = {yshift = -.25cm},
+      xlabel style = {yshift = .2cm},  
+      tick label style={font=\tiny}, 
+      enlarge x limits={abs=0.5},
+      xtick style={draw=none},
+        bar width = 30pt,
+      ytick pos = left,
+      xtick pos = bottom,
+      ]
+        \addplot[ybar,  fill = red!60!black] coordinates {
+            (1, 0)
+
+        };
+        \addplot[ybar, fill = green!60!black] coordinates {
+            (2, 1)
+        };
+        \addplot[ybar, fill = red!60!black] coordinates {
+            (3, 0)
+        };
+    \end{axis}
+\end{tikzpicture}
+

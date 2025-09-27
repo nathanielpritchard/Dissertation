@@ -1,0 +1,30 @@
+Owing to ongoing considerations ranging from ensuring information privacy \cite{choi2020differentially} to random subsetting of large data sets to realize computational efficiencies \cite{bottou2018optimization}, linear inverse problems with finite-dimensional domains occur frequently in practice. As we show below, important examples of these linear problems can be reformulated under a random streaming model (e.g., \cite{Gower_2015,clarksonStreaming}); that is, the linear problem presents as limited-time access to independent copies of a random quantity, $(\tilde A, \tilde b) \in \mathbb{R}^{p \times n} \times \mathbb{R}^p$,\footnote{It is possible to let the copies of $(\tilde A, \tilde b)$ have different dimensions, but this would require introducing cumbersome notation at this point.} 
+satisfying 
+\begin{assumption}\label{assum:consis}
+    There exists a vector $x^* \in \mathbb{R}^n$ such that
+    \begin{equation}
+        \pr (\tilde{A} x^* = \tilde b) = 1.
+    \end{equation} 
+\end{assumption}
+Note, a linear inverse problem not satisfying this assumption is a linear regression problem, and is better addressed using other computational models \cite{patelBlock,Pritchard}. 
+
+Such linear problems can then be solved using a Kaczmarz procedure \cite{Gower_2015,Rebrova} with updates defined by 
+\begin{equation}\label{eq:g1}
+    x_{k+1} = x_k - B^{-1} \tilde A_{k+1}^\top (\tilde A_{k+1} B^{-1}\tilde A_{k+1}^\top)^\dagger (\tilde A_{k+1} x_k - \tilde b_{k+1}), 
+\end{equation}
+where $B \in \mathbb{R} ^{n \times n}$ is symmetric positive definite matrix---usually, the identity---; $\dagger$ is the Moore-Penrose pseudo-inverse; and $\lbrace(\tilde A_k, \tilde b_k) : k \in \mathbb{N}\rbrace$ denote independent copies of $(\tilde A, \tilde b)$. 
+This procedure for the streaming problem has been rigorously studied and has well established convergence rates \cite{Rebrova,Gower_2015,Takac_Ric,patelBlock}.\footnote{If $n$ is of moderate dimension, then more effective solvers can be generated at the cost of more storage \cite{patel2021implicit}.} 
+While such rates ensure the reliability of the procedure, they often have two issues in practice. First, such rates are realized over some average over all possible iterates at a given point in the algorithm, \textit{not to a specific, realized iterate}, which is what we have in practice. Second, these rates depend on singular values or geometries of the linear problem that are either infeasible or impossible to access under the streaming model. 
+Consequently, these rates cannot be used, say, to stop the procedure for a specific, realized sequence of iterates when a sufficiently accurate solution is found: indeed, without the ability to accurately stop the method, a solver could be stopped prior to finding an acceptable solution, or it could be stopped too late and will have wasted computational resources. Thus, while these rates are important to establish, they are impractical to track the progress of, and stop, the procedure during runtime, which are essential to managing computations in practice. 
+
+Unfortunately, in the random streaming context, neither tracking nor stopping is straightforward. Tracking and stopping are challenging because a residual---which has traditionally been the metric of progress---is infeasible to compute outside of special circumstances. Moreover, tracking and stopping based on the residual of the current observation is subject to the variability of the current observation and the variability of the current iterate, which is inherited from the randomness of previous observations of the linear problem. Instead, effective tracking and stopping require not only an estimator (e.g., the residual of the current iterate at the current observation), but also a quantifiable uncertainty set that corresponds to an end-user's risk tolerances for failing to accurately track and stop the procedure.
+
+
+Thus, in this work, we develop a computationally practical, rigorous estimator of the residual and its uncertainty set, which we then use to effectively track and stop the procedure according to a user's risk tolerances. In fact, we will generalize this estimator and uncertainty set to a moving average of the residuals, which offers a more stable method for tracking and stopping. In order to establish these estimators and uncertainty sets, we develop a novel analytical technique to handle the sequential dependencies between the observations and iterates. Moreover, we demonstrate the scalability of our methodology by tracking and stopping a streaming solver for a collocation method with one million fixed points.
+Thus, we provide practical tools for tracking and stopping a streaming procedure that enable users to manage their computations at runtime.
+
+The paper is organized as follows with important notation tabulated in \cref{notation}. 
+In \cref{sec:algor}, we specify the problem that we are solving with examples satisfying our assumptions, the algorithm used to solve this problem, our residual moving average estimator, our estimate of its uncertainty set, and our stopping condition. 
+In \cref{sec:conver}, we rigorously establish the foundations of our estimators. 
+In \cref{sec:exp}, we numerically demonstrate the effectiveness of our estimators. 
+In \cref{sec:Con}, we conclude.

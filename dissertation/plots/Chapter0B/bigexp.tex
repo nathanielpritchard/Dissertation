@@ -1,0 +1,44 @@
+\begin{tikzpicture}
+    \begin{axis}[
+        ymode = log,
+        width = .45 \textwidth,
+        height = .20 \textheight,
+        every axis plot/.append style={ultra thick},
+        xlabel = {Iteration},
+        ylabel = {Norm Squared},
+        title = {Uncertainty set results for $\rho_k^\lambda$ in Collocation Problem},
+        legend style = {font = \tiny},
+        label style={font=\tiny},
+        title style={font=\tiny},
+        ylabel style = {yshift = -.25cm},
+        xlabel style = {yshift = .2cm},  
+        tick label style={font=\tiny}]
+        \addplot[black] table[x = it, y = Upper, col sep=comma, mark = none]{./csvs/Chapter0B/big.csv}; 
+        \addplot[black] table [x = it, y = Lower, col sep=comma, mark = none]{./csvs/Chapter0B/big.csv};
+        \addplot[red!60!black, mark = none] table [x = it, y = Mov_Obs_Res, col sep=comma]{./csvs/Chapter0B/big.csv};
+        \addplot[green!60!black, mark = none] table [x = it, y = Mov_True_Res, col sep=comma]{./csvs/Chapter0B/big.csv};
+        
+        \legend{,,$\hat \rho_k^\lambda$, $\rho_k^\lambda$}
+    \end{axis}
+\end{tikzpicture}
+%\begin{tikzpicture}
+%    \begin{axis}[
+%        ymode = log,
+%        width = .45 \textwidth,
+%        height = .19 \textheight,
+%        every axis plot/.append style={ultra thick},
+%        xlabel = {Interation},
+%        ylabel = {Norm Squared},
+%        title = {Comparison between $\rho_k^\lambda$ and $\tilde \rho_k^\lambda$ in Collocation Problem},
+%        legend style = {font = \tiny},
+%        label style={font=\tiny},
+%        title style={font=\tiny},
+%        ylabel style = {yshift = -.25cm},
+%        xlabel style = {yshift = .2cm},  
+%        tick label style={font=\tiny}]
+%        \addplot[red!60!black, mark = none] table [x = it, y = trho, col sep=comma]{\tpath/big.csv};
+%        \addplot[green!60!black, mark = none] table [x = it, y = rho, col sep=comma]{\tpath/big.csv};
+%        
+%        \legend{$\tilde \rho_k^\lambda$, $\rho_k^\lambda$}
+%    \end{axis}
+%\end{tikzpicture}

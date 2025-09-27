@@ -1,0 +1,103 @@
+%\begin{tikzpicture}[scale = 1]
+%\draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+%\draw[fill = myred] (2.1,0) rectangle (2.2,4);
+%\uncover<2->{
+%\draw[very thick,fill = mygreen] (0,.2) rectangle (2,.3);
+%\draw[very thick,fill = mygreen] (2.1,.2) rectangle (2.2,.3);
+%}
+%\draw (2.7,4) node{\large $b$};
+%\draw[very thick, ->](2.6,3.7) -- (2.25,2);
+%
+%
+%\draw[] (3,1) rectangle (5,3);
+%\draw[fill = mygreen](5.1,1) rectangle (5.2,3);
+%\uncover<2>{
+%\draw[very thick, fill = mygreen] (5.1,.9) rectangle (5.2,1);
+%\draw[very thick, fill = mygreen] (3,.9) rectangle (5,1);
+%}
+%\draw[align = center](5.15,4) node{$Tab$};
+%\draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+%
+%\draw[fill=mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+%\uncover<2>{
+%\draw[very thick, ->](2.2,.25) .. controls (4,.1) .. (4,.9);
+%\draw[]  (5.7,.1) node {Bring from LT storage};
+%}
+%\draw (1,2) node {\large $A$};
+%\draw (3.75,1.7) node {\large $R$};
+%\uncover<3->{
+%\draw[very thick, <-] (5.25,3) ..controls (6,3) and (6,.9).. (5.25,.9);
+%\draw[align = left]  (6.760,1.85) node {Apply\\ Givens\\ Rotations};
+%\draw[very thick] (5.1,.9) rectangle (5.2,1);
+%\draw[very thick] (3,.9) rectangle (5,1);
+%}
+%\end{tikzpicture}
+\begin{tikzpicture}[scale = 1]
+    \draw[black, thick, fill=myred] (0,0) rectangle (2,4);
+    \draw[fill = myred] (2.1,0) rectangle (2.2,4);
+    \draw[] (3,.9) rectangle (5,3);
+    \draw[](5.1,.9) rectangle (5.2,3);
+    \uncover<2>{
+    \draw[fill = mygreen] (0,1.9) rectangle (2,4);
+    \draw[fill = mygreen] (2.1,1.9) rectangle (2.2,4);
+    }
+    \uncover<3>{
+    \draw[very thick, ->](1,4) ..controls (1,5) and (3,5) ..(4,3);
+    \draw[fill = mygreen] (3,.9) rectangle (5,3);
+    \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+    \draw[fill = mygreen] (0,1.9) rectangle (2,4);
+    \draw[fill = mygreen] (2.1,1.9) rectangle (2.2,4);
+    \draw (1,5) node {Bring from LT storage};
+    }
+    \uncover<4>{
+        \draw[very thick, <-] (5.25,3) ..controls (6,3) and (6,.9).. (5.25,.9);
+        \draw[align = left]  (7,1.85) node {Apply\\ Householder\\ Reflections};
+    }
+    \uncover <4->{
+    \draw[fill=mygreen] (3,3) -- (5,3) -- (5,1) -- cycle;
+    \draw[fill = mygreen](5.1,.9) rectangle (5.2,3);
+    }
+    \uncover<5-6>{
+    \draw[very thick, fill = mynavy] (0,1) rectangle (2,1.9);
+    \draw[very thick, fill = mynavy] (2.1,1) rectangle (2.2,1.9);
+    }
+    
+    %\uncover<5->{
+    %\draw[very thick,fill = mygreen] (0,.2) rectangle (2,.3);
+    %\draw[very thick,fill = mygreen] (2.1,.2) rectangle (2.2,.3);
+    %}
+    \draw (2.7,4) node{\large $b$};
+    \draw[very thick, ->](2.6,3.7) -- (2.25,2);
+    
+    \uncover<6>{
+    \draw[very thick, fill = mynavy] (3,0) rectangle (5,.9);
+    \draw[very thick, fill = mynavy] (5.1,0) rectangle (5.2,.9);
+    \draw[very thick, ->](2.2,1.45) .. controls (2.5,-1) .. (4,0);
+    \draw[]  (5.7,-.7) node {Bring from LT storage};
+    }
+    
+    \uncover<7>{
+        \draw[very thick, <-] (5.25,3) ..controls (6,3) and (6,.9).. (5.25,.5);
+        \draw[align = left]  (7,1.85) node {Apply\\ Householder\\ Reflections};
+        \draw[very thick] (3,0) rectangle (5,.9);
+        \draw[very thick] (5.1,0) rectangle (5.2,.9);
+        \draw[fill=mygreen!50!mynavy] (3,3) -- (5,3) -- (5,1) -- cycle;
+        \draw[fill = mygreen!50!mynavy](5.1,.9) rectangle (5.2,3);
+    }
+    %\uncover<5>{
+    %\draw[very thick, fill = mygreen] (5.1,.9) rectangle (5.2,1);
+    %\draw[very thick, fill = mygreen] (3,.9) rectangle (5,1);
+    %}
+    \draw[align = center](5.15,4) node{$Tab$};
+    \draw[very thick, ->] (5.15,3.8) -- (5.15,3.1);
+    
+    
+    
+    \draw[color = white] (1,2) node {\large $A$};
+    \draw (3.75,1.7) node {\large $R$};
+    %\uncover<5->{
+    
+    %\draw[very thick] (5.1,.9) rectangle (5.2,1);
+    %\draw[very thick] (3,.9) rectangle (5,1);
+    %}
+    \end{tikzpicture}
